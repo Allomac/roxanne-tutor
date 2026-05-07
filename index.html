@@ -1,0 +1,2183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Marc — Roxanne's English Journey</title>
+
+<!-- ============ PWA: Manifest + Theme ============ -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a0e1a">
+<meta name="description" content="Roxanne's personal AI English tutor — built by Marc.">
+
+<!-- ============ iOS PWA tags (critical for iPhone install) ============ -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Marc">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<!-- iOS splash (using same icon as fallback) -->
+<link rel="apple-touch-startup-image" href="icon-512.png">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --bg-soft: #131829;
+    --bg-card: #1a1f33;
+    --bg-elev: #232841;
+    --ink: #f5f1e8;
+    --ink-soft: #b8b3a4;
+    --ink-mute: #6b6856;
+    --accent: #d4a574;
+    --accent-warm: #e8b888;
+    --rose: #e8a5a5;
+    --sage: #a8c4a2;
+    --gold: #f0d57c;
+    --line: rgba(245,241,232,0.08);
+    --line-strong: rgba(245,241,232,0.18);
+    --serif: 'Fraunces', Georgia, serif;
+    --sans: 'Plus Jakarta Sans', sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+    /* iOS PWA safe areas (notch/home-indicator) */
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  input, textarea { -webkit-user-select: text; user-select: text; }
+
+  /* PWA install banner (shows only when not installed on iOS Safari) */
+  .install-banner {
+    position: fixed;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    left: 16px; right: 16px;
+    background: linear-gradient(135deg, var(--accent), var(--rose));
+    color: var(--bg);
+    border-radius: 16px;
+    padding: 16px 20px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+    z-index: 999;
+    display: none;
+    animation: slideUp 0.4s ease;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+  .install-banner.show { display: block; }
+  @keyframes slideUp { from { transform: translateY(100px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .install-banner h4 { font-family: var(--serif); font-size: 16px; margin-bottom: 6px; }
+  .install-banner p { font-size: 12px; line-height: 1.5; opacity: 0.9; }
+  .install-banner .close {
+    position: absolute; top: 8px; right: 8px;
+    width: 28px; height: 28px; border-radius: 50%;
+    background: rgba(10,14,26,0.2); color: var(--bg);
+    border: none; cursor: pointer; font-size: 16px;
+  }
+  .install-banner .step { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; }
+  .install-banner .step-icon {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: rgba(10,14,26,0.15);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 800px 600px at 15% 0%, rgba(212,165,116,0.12), transparent 50%),
+      radial-gradient(ellipse 600px 400px at 85% 100%, rgba(232,165,165,0.08), transparent 50%),
+      radial-gradient(ellipse 400px 300px at 50% 50%, rgba(168,196,162,0.05), transparent 50%);
+    pointer-events: none; z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
+    opacity: 0.04; pointer-events: none; z-index: 1; mix-blend-mode: overlay;
+  }
+  .app { position: relative; z-index: 2; min-height: 100vh; display: flex; flex-direction: column; }
+
+  header {
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center;
+    backdrop-filter: blur(20px);
+    background: rgba(10,14,26,0.6);
+    position: sticky; top: 0; z-index: 100;
+    flex-wrap: wrap; gap: 16px;
+  }
+  .logo { display: flex; align-items: center; gap: 14px; }
+  .logo-mark {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--rose) 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--serif); font-weight: 600; font-size: 20px;
+    color: var(--bg);
+    box-shadow: 0 4px 20px rgba(212,165,116,0.3);
+  }
+  .logo-text { display: flex; flex-direction: column; line-height: 1.1; }
+  .logo-text .name { font-family: var(--serif); font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+  .logo-text .sub { font-size: 11px; color: var(--ink-soft); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 2px; }
+
+  .header-right { display: flex; gap: 16px; align-items: center; }
+  .lang-toggle {
+    display: flex; gap: 0; background: var(--bg-elev);
+    border: 1px solid var(--line); border-radius: 100px; padding: 3px;
+  }
+  .lang-toggle button {
+    padding: 6px 14px; background: transparent; border: none;
+    color: var(--ink-soft); font-family: var(--sans); font-size: 12px; font-weight: 600;
+    cursor: pointer; border-radius: 100px; transition: all 0.2s;
+  }
+  .lang-toggle button.active { background: var(--accent); color: var(--bg); }
+
+  .stats-bar { display: flex; gap: 24px; align-items: center; }
+  .stat-item { display: flex; flex-direction: column; align-items: flex-end; }
+  .stat-value { font-family: var(--serif); font-size: 22px; font-weight: 600; color: var(--accent); line-height: 1; }
+  .stat-label { font-size: 10px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 4px; }
+
+  nav.tabs {
+    display: flex; gap: 4px; padding: 16px 32px 0;
+    border-bottom: 1px solid var(--line);
+    background: rgba(10,14,26,0.4);
+    overflow-x: auto;
+  }
+  .tab {
+    padding: 12px 20px;
+    background: none; border: none;
+    color: var(--ink-soft);
+    font-family: var(--sans); font-size: 14px; font-weight: 500;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-icon { font-size: 16px; }
+
+  main { flex: 1; padding: 32px; max-width: 1280px; margin: 0 auto; width: 100%; }
+  .view { display: none; animation: fadeIn 0.4s ease; }
+  .view.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .hero {
+    margin-bottom: 40px;
+    padding: 40px 0 24px;
+    border-bottom: 1px solid var(--line);
+  }
+  .greeting { font-family: var(--serif); font-size: clamp(32px, 4vw, 52px); font-weight: 400; line-height: 1.1; letter-spacing: -0.02em; }
+  .greeting em { font-style: italic; color: var(--accent); }
+  .greeting-sub { font-size: 16px; color: var(--ink-soft); margin-top: 12px; max-width: 560px; line-height: 1.6; }
+
+  .grid-3 { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 32px; }
+  @media (max-width: 900px) { .grid-3 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+  .card-title { font-family: var(--serif); font-size: 22px; font-weight: 500; letter-spacing: -0.01em; }
+  .card-meta { font-size: 11px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.1em; }
+
+  .today-card {
+    background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-elev) 100%);
+    border: 1px solid var(--line-strong);
+    position: relative;
+  }
+  .today-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--rose), var(--accent));
+  }
+  .day-label { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+  .day-title { font-family: var(--serif); font-size: 36px; font-weight: 500; margin: 8px 0 16px; line-height: 1.1; }
+  .day-desc { font-size: 15px; color: var(--ink-soft); line-height: 1.6; margin-bottom: 24px; }
+  .day-modules { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+  .module-chip {
+    padding: 6px 14px;
+    background: rgba(212,165,116,0.1);
+    border: 1px solid rgba(212,165,116,0.2);
+    border-radius: 100px;
+    font-size: 12px;
+    color: var(--accent-warm);
+  }
+
+  .btn {
+    padding: 14px 28px;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    border-radius: 100px;
+    font-family: var(--sans); font-weight: 600; font-size: 14px;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: all 0.2s;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn:hover { background: var(--accent-warm); transform: translateY(-1px); box-shadow: 0 8px 24px rgba(212,165,116,0.3); }
+  .btn-ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .btn-ghost:hover { background: rgba(212,165,116,0.1); }
+  .btn-sm { padding: 10px 20px; font-size: 13px; }
+
+  .badges-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .badge {
+    aspect-ratio: 1;
+    background: var(--bg-elev);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 8px; text-align: center;
+    opacity: 0.4;
+    transition: all 0.3s;
+  }
+  .badge.earned { opacity: 1; border-color: var(--accent); background: linear-gradient(135deg, rgba(212,165,116,0.15), rgba(232,165,165,0.05)); }
+  .badge-icon { font-size: 24px; margin-bottom: 4px; }
+  .badge-name { font-size: 9px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.05em; line-height: 1.2; }
+
+  .week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; margin-top: 24px; }
+  .day-cell {
+    aspect-ratio: 1;
+    background: var(--bg-elev);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .day-cell:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .day-cell.completed { background: linear-gradient(135deg, var(--sage), #8aa884); border-color: var(--sage); color: var(--bg); }
+  .day-cell.today { border-color: var(--accent); border-width: 2px; box-shadow: 0 0 0 4px rgba(212,165,116,0.15); }
+  .day-num { font-family: var(--serif); font-size: 20px; font-weight: 600; }
+  .day-name { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-soft); margin-top: 2px; }
+  .day-cell.completed .day-name { color: rgba(10,14,26,0.7); }
+  .check { position: absolute; top: 6px; right: 6px; font-size: 12px; }
+
+  .chat-container {
+    display: grid; grid-template-columns: 280px 1fr; gap: 24px;
+    height: calc(100vh - 220px); min-height: 600px;
+  }
+  @media (max-width: 900px) { .chat-container { grid-template-columns: 1fr; height: auto; } }
+
+  .chat-sidebar { background: var(--bg-card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; overflow-y: auto; }
+  .mode-section { margin-bottom: 24px; }
+  .mode-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.15em; color: var(--ink-soft); margin-bottom: 12px; }
+  .mode-btn {
+    display: block; width: 100%;
+    padding: 12px 14px; margin-bottom: 6px;
+    background: transparent; border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--ink); text-align: left;
+    font-family: var(--sans); font-size: 13px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .mode-btn:hover { border-color: var(--accent); background: rgba(212,165,116,0.05); }
+  .mode-btn.active { background: rgba(212,165,116,0.12); border-color: var(--accent); color: var(--accent-warm); }
+  .mode-btn .emoji { margin-right: 8px; }
+  .mode-desc { font-size: 11px; color: var(--ink-soft); margin-top: 4px; }
+
+  .chat-main { background: var(--bg-card); border: 1px solid var(--line); border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; }
+  .chat-header {
+    padding: 20px 24px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 14px;
+  }
+  .chat-avatar {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--rose));
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--serif); font-weight: 600; font-size: 18px; color: var(--bg);
+  }
+  .chat-info h3 { font-family: var(--serif); font-size: 18px; font-weight: 500; }
+  .chat-info p { font-size: 12px; color: var(--sage); margin-top: 2px; }
+  .chat-info p::before { content: '●'; margin-right: 6px; }
+
+  .voice-toggle {
+    margin-left: auto;
+    display: flex; gap: 8px;
+  }
+  .voice-btn {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--bg-elev); border: 1px solid var(--line);
+    color: var(--ink); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; transition: all 0.2s;
+  }
+  .voice-btn:hover { border-color: var(--accent); }
+  .voice-btn.active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+
+  .chat-messages { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .msg { max-width: 80%; padding: 14px 18px; border-radius: 18px; font-size: 14px; line-height: 1.6; animation: msgIn 0.3s ease; position: relative; }
+  @keyframes msgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .msg.bot { background: var(--bg-elev); border-bottom-left-radius: 4px; align-self: flex-start; }
+  .msg.user { background: linear-gradient(135deg, var(--accent), var(--accent-warm)); color: var(--bg); border-bottom-right-radius: 4px; align-self: flex-end; font-weight: 500; }
+  .msg.bot em { color: var(--ink-soft); font-style: italic; }
+  .msg.bot strong { color: var(--accent-warm); }
+  .speak-btn {
+    margin-top: 8px; background: transparent; border: 1px solid var(--line);
+    color: var(--ink-soft); padding: 4px 10px; border-radius: 100px;
+    font-size: 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .speak-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  .typing { display: flex; gap: 4px; padding: 16px 18px; }
+  .typing span { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-soft); animation: bounce 1.4s infinite; }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-8px); opacity: 1; } }
+
+  .chat-input-wrap { padding: 20px 24px; border-top: 1px solid var(--line); background: var(--bg-soft); }
+  .chat-input {
+    display: flex; gap: 8px; align-items: flex-end;
+    background: var(--bg-elev); border: 1px solid var(--line);
+    border-radius: 14px; padding: 8px 8px 8px 16px;
+    transition: border-color 0.2s;
+  }
+  .chat-input:focus-within { border-color: var(--accent); }
+  .chat-input textarea {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: var(--ink); font-family: var(--sans); font-size: 14px;
+    resize: none; min-height: 24px; max-height: 120px;
+    padding: 8px 0;
+  }
+  .chat-input textarea::placeholder { color: var(--ink-mute); }
+  .icon-btn {
+    width: 40px; height: 40px; border-radius: 10px;
+    border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .mic-btn { background: var(--bg-card); color: var(--ink); border: 1px solid var(--line); }
+  .mic-btn:hover { border-color: var(--rose); color: var(--rose); }
+  .mic-btn.recording { background: var(--rose); color: var(--bg); border-color: var(--rose); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(232,165,165,0.6); } 50% { box-shadow: 0 0 0 8px rgba(232,165,165,0); } }
+  .send-btn { background: var(--accent); color: var(--bg); }
+  .send-btn:hover:not(:disabled) { background: var(--accent-warm); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .voice-hint {
+    font-size: 11px; color: var(--ink-soft); text-align: center;
+    padding-top: 8px;
+  }
+
+  .lessons-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+  .lesson-card {
+    background: var(--bg-card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 24px; cursor: pointer;
+    transition: all 0.3s;
+    position: relative; overflow: hidden;
+  }
+  .lesson-card:hover { transform: translateY(-4px); border-color: var(--accent); }
+  .lesson-card.locked { opacity: 0.5; cursor: not-allowed; }
+  .lesson-day { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .lesson-title { font-family: var(--serif); font-size: 22px; font-weight: 500; margin: 8px 0 12px; }
+  .lesson-desc { font-size: 13px; color: var(--ink-soft); line-height: 1.5; margin-bottom: 16px; }
+  .lesson-meta { display: flex; gap: 16px; font-size: 11px; color: var(--ink-mute); }
+  .lesson-meta span { display: flex; align-items: center; gap: 4px; }
+
+  .roadmap { display: flex; flex-direction: column; gap: 20px; max-width: 800px; }
+  .phase-card {
+    background: var(--bg-card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 28px;
+    display: grid; grid-template-columns: auto 1fr auto; gap: 24px; align-items: center;
+  }
+  @media (max-width: 700px) { .phase-card { grid-template-columns: 1fr; gap: 16px; } }
+  .phase-num {
+    width: 56px; height: 56px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--rose));
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--serif); font-size: 24px; font-weight: 600; color: var(--bg);
+  }
+  .phase-info h3 { font-family: var(--serif); font-size: 22px; font-weight: 500; margin-bottom: 4px; }
+  .phase-info p { font-size: 13px; color: var(--ink-soft); line-height: 1.5; }
+  .phase-info .weeks { font-size: 11px; color: var(--accent); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 8px; }
+  .phase-status { font-size: 12px; color: var(--ink-soft); }
+
+  .api-banner {
+    background: linear-gradient(135deg, rgba(232,165,165,0.1), rgba(212,165,116,0.05));
+    border: 1px solid rgba(232,165,165,0.3);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    display: flex; align-items: center; gap: 16px;
+    font-size: 13px;
+  }
+  .api-banner .icon { font-size: 24px; }
+  .api-banner.ok { background: linear-gradient(135deg, rgba(168,196,162,0.1), rgba(168,196,162,0.05)); border-color: rgba(168,196,162,0.3); }
+
+  .toast {
+    position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%);
+    background: var(--bg-elev); border: 1px solid var(--accent);
+    padding: 14px 24px; border-radius: 100px;
+    font-size: 14px; z-index: 1000;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+    animation: toastIn 0.3s ease;
+  }
+  @keyframes toastIn { from { transform: translate(-50%, 20px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+
+  .confetti { position: fixed; top: -10px; width: 10px; height: 10px; z-index: 9999; pointer-events: none; }
+
+  /* === Interview Coach Panel === */
+  .coach-panel {
+    background: linear-gradient(135deg, rgba(212,165,116,0.08), rgba(232,165,165,0.04));
+    border: 1px solid rgba(212,165,116,0.25);
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin: 16px 24px 0;
+    display: none;
+  }
+  .coach-panel.visible { display: block; animation: fadeIn 0.4s ease; }
+  .coach-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .coach-title { font-family: var(--serif); font-size: 16px; font-weight: 600; color: var(--accent-warm); }
+  .coach-meta { font-size: 11px; color: var(--ink-soft); letter-spacing: 0.1em; text-transform: uppercase; }
+  .coach-progress { display: flex; gap: 6px; margin-bottom: 12px; }
+  .coach-pip {
+    flex: 1; height: 6px; border-radius: 3px;
+    background: var(--bg-elev);
+    transition: background 0.3s;
+  }
+  .coach-pip.done { background: var(--sage); }
+  .coach-pip.current { background: var(--accent); box-shadow: 0 0 8px rgba(212,165,116,0.5); }
+  .coach-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .coach-btn {
+    padding: 8px 14px;
+    background: var(--bg-elev); border: 1px solid var(--line);
+    border-radius: 100px; color: var(--ink);
+    font-size: 12px; font-family: var(--sans); cursor: pointer;
+    transition: all 0.2s;
+  }
+  .coach-btn:hover { border-color: var(--accent); color: var(--accent-warm); }
+  .coach-btn.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
+  .coach-btn.primary:hover { background: var(--accent-warm); color: var(--bg); }
+  .coach-summary {
+    margin-top: 12px; padding-top: 12px;
+    border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--ink-soft);
+  }
+  .coach-stage-badge {
+    display: inline-block; padding: 3px 10px;
+    background: rgba(212,165,116,0.15); border: 1px solid rgba(212,165,116,0.3);
+    border-radius: 100px; font-size: 10px; color: var(--accent-warm);
+    text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600;
+  }
+
+  /* Feedback message styling — when Marc gives structured coaching feedback */
+  .msg.bot.coaching { background: linear-gradient(135deg, var(--bg-elev), rgba(168,196,162,0.08)); border-left: 3px solid var(--sage); }
+  .feedback-block { margin: 8px 0; padding: 8px 12px; border-radius: 8px; font-size: 13px; line-height: 1.6; }
+  .feedback-block.good { background: rgba(168,196,162,0.1); border-left: 2px solid var(--sage); }
+  .feedback-block.fix { background: rgba(232,165,165,0.08); border-left: 2px solid var(--rose); }
+  .feedback-block.better { background: rgba(212,165,116,0.08); border-left: 2px solid var(--accent); }
+  .feedback-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; margin-bottom: 4px; display: block; }
+  .feedback-block.good .feedback-label { color: var(--sage); }
+  .feedback-block.fix .feedback-label { color: var(--rose); }
+  .feedback-block.better .feedback-label { color: var(--accent); }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+  select.field, input.field {
+    background: var(--bg-elev); border: 1px solid var(--line);
+    color: var(--ink); border-radius: 8px; padding: 10px 14px;
+    font-family: var(--sans); font-size: 13px; outline: none;
+  }
+  select.field:focus, input.field:focus { border-color: var(--accent); }
+  label.field-label { display: block; font-size: 12px; color: var(--ink-soft); margin: 12px 0 6px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">M</div>
+    <div class="logo-text">
+      <span class="name">Marc</span>
+      <span class="sub" data-i18n="header.sub">English Tutor · For Roxanne</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="lang-toggle">
+      <button class="active" data-lang="en">EN</button>
+      <button data-lang="fr">FR</button>
+    </div>
+    <div class="stats-bar">
+      <div class="stat-item"><span class="stat-value" id="streakStat">0</span><span class="stat-label" data-i18n="stats.streak">🔥 Streak</span></div>
+      <div class="stat-item"><span class="stat-value" id="xpStat">0</span><span class="stat-label" data-i18n="stats.xp">⭐ XP</span></div>
+      <div class="stat-item"><span class="stat-value" id="dayStat">1</span><span class="stat-label" data-i18n="stats.day">📅 Day</span></div>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-view="dashboard"><span class="tab-icon">🏠</span> <span data-i18n="tab.today">Today</span></button>
+  <button class="tab" data-view="chat"><span class="tab-icon">💬</span> <span data-i18n="tab.chat">Talk to Marc</span></button>
+  <button class="tab" data-view="lessons"><span class="tab-icon">📚</span> <span data-i18n="tab.plan">7-Day Plan</span></button>
+  <button class="tab" data-view="roadmap"><span class="tab-icon">🗺️</span> <span data-i18n="tab.journey">12-Week Journey</span></button>
+  <button class="tab" data-view="settings"><span class="tab-icon">⚙️</span> <span data-i18n="tab.settings">Settings</span></button>
+</nav>
+
+<main>
+
+<section class="view active" id="view-dashboard">
+  <div class="hero">
+    <h1 class="greeting" data-i18n="dash.title">Bonjour <em>Roxanne</em>.<br>Today, we go a little further.</h1>
+    <p class="greeting-sub" data-i18n="dash.sub">Every word you learn brings you closer to that accounting job in Luxembourg. Take your 25 minutes — Marc is ready when you are.</p>
+  </div>
+
+  <div class="grid-3">
+    <div class="card today-card">
+      <div class="card-header">
+        <div>
+          <span class="day-label" id="todayDayLabel">Day 1 · Monday</span>
+          <h2 class="day-title" id="todayTitle">Introducing yourself</h2>
+        </div>
+        <span class="card-meta">25 min</span>
+      </div>
+      <p class="day-desc" id="todayDesc"></p>
+      <div class="day-modules">
+        <span class="module-chip" data-i18n="dash.mod1">🗣 Speaking</span>
+        <span class="module-chip" data-i18n="dash.mod2">📖 10 new words</span>
+        <span class="module-chip" data-i18n="dash.mod3">🎧 Listening</span>
+        <span class="module-chip" data-i18n="dash.mod4">✏️ Mini-task</span>
+      </div>
+      <button class="btn" onclick="startTodaySession()" data-i18n="dash.start">Start today's session →</button>
+      <button class="btn btn-ghost btn-sm" style="margin-left:8px" onclick="markTodayComplete()" data-i18n="dash.done">Mark done ✓</button>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title" data-i18n="dash.achievements">Achievements</h2>
+        <span class="card-meta" id="badgeCount">0/8</span>
+      </div>
+      <div class="badges-row" id="badgesRow"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title" data-i18n="dash.thisweek">This week</h2>
+      <span class="card-meta" data-i18n="dash.clickday">Click any day</span>
+    </div>
+    <div class="week-grid" id="weekGrid"></div>
+  </div>
+</section>
+
+<section class="view" id="view-chat">
+  <div id="apiBanner" class="api-banner"></div>
+
+  <div class="chat-container">
+    <aside class="chat-sidebar">
+      <div class="mode-section">
+        <div class="mode-title" data-i18n="chat.mode">Conversation Mode</div>
+        <button class="mode-btn active" data-mode="daily">
+          <span class="emoji">☀️</span> <strong data-i18n="mode.daily">Daily lesson</strong>
+          <div class="mode-desc" data-i18n="mode.daily.desc">Today's theme + practice</div>
+        </button>
+        <button class="mode-btn" data-mode="freechat">
+          <span class="emoji">💭</span> <strong data-i18n="mode.free">Free chat</strong>
+          <div class="mode-desc" data-i18n="mode.free.desc">Talk about anything</div>
+        </button>
+        <button class="mode-btn" data-mode="interview">
+          <span class="emoji">💼</span> <strong data-i18n="mode.interview">Job interview</strong>
+          <div class="mode-desc" data-i18n="mode.interview.desc">Accounting roleplay (30 min)</div>
+        </button>
+        <button class="mode-btn" data-mode="netflix">
+          <span class="emoji">🎬</span> <strong data-i18n="mode.netflix">Netflix talk</strong>
+          <div class="mode-desc" data-i18n="mode.netflix.desc">Discuss a show in English</div>
+        </button>
+        <button class="mode-btn" data-mode="music">
+          <span class="emoji">🎵</span> <strong data-i18n="mode.music">Music time</strong>
+          <div class="mode-desc" data-i18n="mode.music.desc">Translate songs together</div>
+        </button>
+        <button class="mode-btn" data-mode="email">
+          <span class="emoji">📧</span> <strong data-i18n="mode.email">Work email</strong>
+          <div class="mode-desc" data-i18n="mode.email.desc">Write professional emails</div>
+        </button>
+      </div>
+
+      <div class="mode-section">
+        <div class="mode-title" data-i18n="chat.quick">Quick start</div>
+        <button class="mode-btn" onclick="quickPhrase('Hello Marc!')">👋 <span data-i18n="quick.hi">Say hello</span></button>
+        <button class="mode-btn" onclick="quickPhrase('Can you help me introduce myself in English?')">🪪 <span data-i18n="quick.intro">Introduce myself</span></button>
+        <button class="mode-btn" onclick="quickPhrase('I do not understand. Can you explain in French?')">🆘 <span data-i18n="quick.help">I need French help</span></button>
+        <button class="mode-btn" onclick="resetChat()">🔄 <span data-i18n="quick.new">New conversation</span></button>
+      </div>
+    </aside>
+
+    <div class="chat-main">
+      <div class="chat-header">
+        <div class="chat-avatar">M</div>
+        <div class="chat-info">
+          <h3>Marc</h3>
+          <p id="chatModeLabel">Daily lesson · Day 1</p>
+        </div>
+        <div class="voice-toggle">
+          <button class="voice-btn" id="autoSpeakBtn" onclick="toggleAutoSpeak()" title="Auto speak Marc's replies">🔊</button>
+        </div>
+      </div>
+      <!-- Interview Coach Panel — only shown in interview mode -->
+      <div class="coach-panel" id="coachPanel">
+        <div class="coach-header">
+          <div>
+            <span class="coach-title" id="coachTitle">💼 Interview Coach</span>
+            <span class="coach-stage-badge" id="coachStageBadge" style="margin-left:8px">Q1 of 6</span>
+          </div>
+          <span class="coach-meta" id="coachMeta">Mr. Schmidt · Luxembourg Accounting Partners</span>
+        </div>
+        <div class="coach-progress" id="coachProgress"></div>
+        <div class="coach-actions" id="coachActions"></div>
+        <div class="coach-summary" id="coachSummary" style="display:none"></div>
+      </div>
+
+      <div class="chat-messages" id="chatMessages"></div>
+      <div class="chat-input-wrap">
+        <div class="chat-input">
+          <textarea id="chatInput" placeholder="Type or click 🎤 to speak..." rows="1"></textarea>
+          <button class="icon-btn mic-btn" id="micBtn" onclick="toggleMic()" title="Voice input">🎤</button>
+          <button class="icon-btn send-btn" id="sendBtn" onclick="sendMessage()">↑</button>
+        </div>
+        <div class="voice-hint" id="voiceHint" data-i18n="voice.hint">💡 Tip: Click 🎤 to speak. Click 🔊 to hear Marc.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="view-lessons">
+  <div class="hero">
+    <h1 class="greeting" data-i18n="plan.title">Your <em>7-day</em> plan</h1>
+    <p class="greeting-sub" data-i18n="plan.sub">One small step every day. No pressure. Marc walks beside you.</p>
+  </div>
+  <div class="lessons-grid" id="lessonsGrid"></div>
+</section>
+
+<section class="view" id="view-roadmap">
+  <div class="hero">
+    <h1 class="greeting" data-i18n="road.title">The <em>12-week</em> journey</h1>
+    <p class="greeting-sub" data-i18n="road.sub">From "I don't speak English" to confidently passing a real accounting job interview in Luxembourg.</p>
+  </div>
+  <div class="roadmap" id="roadmapList"></div>
+</section>
+
+<section class="view" id="view-settings">
+  <div class="hero">
+    <h1 class="greeting"><em data-i18n="set.title">Settings</em></h1>
+    <p class="greeting-sub" data-i18n="set.sub">Connect Marc's AI brain, voice, and personalize your experience.</p>
+  </div>
+
+  <div class="card" style="max-width:720px">
+    <h2 class="card-title">🔑 <span data-i18n="set.api">Anthropic API Key</span></h2>
+    <p style="color:var(--ink-soft);margin:12px 0 20px;font-size:14px;line-height:1.6" data-i18n="set.api.desc">
+      Marc uses Claude (Anthropic) for real conversations. Get your key at <a href="https://console.anthropic.com" target="_blank" style="color:var(--accent)">console.anthropic.com</a>. Your key stays on this device only.
+    </p>
+    <div class="chat-input" style="margin-bottom:16px">
+      <input type="password" id="apiKeyInput" placeholder="sk-ant-api03-..." style="flex:1;background:transparent;border:none;outline:none;color:var(--ink);font-family:var(--sans);font-size:14px;padding:8px 0">
+    </div>
+    <button class="btn" onclick="saveApiKey()" data-i18n="set.api.save">Save key</button>
+    <button class="btn btn-ghost btn-sm" style="margin-left:8px" onclick="clearApiKey()" data-i18n="set.api.clear">Remove key</button>
+    <p id="apiStatus" style="margin-top:16px;font-size:13px;"></p>
+  </div>
+
+  <div class="card" style="max-width:720px;margin-top:24px">
+    <h2 class="card-title">🎤 <span data-i18n="set.voice">Voice Settings</span></h2>
+    <p style="color:var(--ink-soft);margin:12px 0 20px;font-size:14px" data-i18n="set.voice.desc">Choose Marc's voice and speech speed.</p>
+
+    <label class="field-label" data-i18n="set.voice.choice">Marc's voice</label>
+    <select class="field" id="voiceSelect" style="width:100%;max-width:400px"></select>
+
+    <label class="field-label" data-i18n="set.voice.speed">Speech speed</label>
+    <input type="range" min="0.5" max="1.3" step="0.05" value="0.9" id="rateSlider" style="width:100%;max-width:400px">
+    <span id="rateValue" style="margin-left:12px;color:var(--accent)">0.9x</span>
+
+    <div style="margin-top:16px">
+      <button class="btn btn-sm" onclick="testVoice()" data-i18n="set.voice.test">Test voice 🔊</button>
+    </div>
+    <p style="margin-top:16px;font-size:12px;color:var(--ink-soft)" data-i18n="set.voice.note">💡 Tip: On Chrome/Edge, look for "Google US English" or "Microsoft Aria" for the most natural voice.</p>
+  </div>
+
+  <div class="card" style="max-width:720px;margin-top:24px">
+    <h2 class="card-title">📊 <span data-i18n="set.progress">Progress</span></h2>
+    <p style="color:var(--ink-soft);margin:12px 0 20px;font-size:14px" data-i18n="set.reset.desc">Reset everything if you want to start over.</p>
+    <button class="btn btn-ghost btn-sm" onclick="resetProgress()" data-i18n="set.reset">Reset all progress</button>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- iOS PWA Install Banner -->
+<div class="install-banner" id="installBanner">
+  <button class="close" onclick="dismissInstallBanner()">×</button>
+  <h4 id="installTitle">📲 Install Marc on your iPhone</h4>
+  <p id="installSubtitle">Add to your home screen — works just like a real app.</p>
+  <div class="step"><span class="step-icon">1</span><span id="installStep1">Tap the Share button</span> ⬆️</div>
+  <div class="step"><span class="step-icon">2</span><span id="installStep2">Choose "Add to Home Screen"</span> ➕</div>
+  <div class="step"><span class="step-icon">3</span><span id="installStep3">Tap "Add" — done!</span> ✅</div>
+</div>
+
+<script>
+// =====================================================================
+// I18N — UI translations (FR/EN)
+// =====================================================================
+const I18N = {
+  en: {
+    'header.sub': 'English Tutor · For Roxanne',
+    'stats.streak': '🔥 Streak', 'stats.xp': '⭐ XP', 'stats.day': '📅 Day',
+    'tab.today': 'Today', 'tab.chat': 'Talk to Marc', 'tab.plan': '7-Day Plan',
+    'tab.journey': '12-Week Journey', 'tab.settings': 'Settings',
+    'dash.title': 'Bonjour <em>Roxanne</em>.<br>Today, we go a little further.',
+    'dash.sub': 'Every word you learn brings you closer to that accounting job in Luxembourg. Take your 25 minutes — Marc is ready when you are.',
+    'dash.mod1': '🗣 Speaking', 'dash.mod2': '📖 10 new words', 'dash.mod3': '🎧 Listening', 'dash.mod4': '✏️ Mini-task',
+    'dash.start': "Start today's session →", 'dash.done': 'Mark done ✓',
+    'dash.achievements': 'Achievements', 'dash.thisweek': 'This week', 'dash.clickday': 'Click any day',
+    'chat.mode': 'Conversation Mode', 'chat.quick': 'Quick start',
+    'mode.daily': 'Daily lesson', 'mode.daily.desc': "Today's theme + practice",
+    'mode.free': 'Free chat', 'mode.free.desc': 'Talk about anything',
+    'mode.interview': 'Interview Coach', 'mode.interview.desc': '6 questions · structured feedback',
+    'mode.netflix': 'Netflix talk', 'mode.netflix.desc': 'Discuss a show in English',
+    'mode.music': 'Music time', 'mode.music.desc': 'Translate songs together',
+    'mode.email': 'Work email', 'mode.email.desc': 'Write professional emails',
+    'quick.hi': 'Say hello', 'quick.intro': 'Introduce myself', 'quick.help': 'I need French help', 'quick.new': 'New conversation',
+    'voice.hint': '💡 Tip: Click 🎤 to speak. Click 🔊 to hear Marc.',
+    'plan.title': 'Your <em>7-day</em> plan', 'plan.sub': 'One small step every day. No pressure. Marc walks beside you.',
+    'road.title': 'The <em>12-week</em> journey',
+    'road.sub': 'From "I don\'t speak English" to confidently passing a real accounting job interview in Luxembourg.',
+    'set.title': 'Settings', 'set.sub': "Connect Marc's AI brain, voice, and personalize your experience.",
+    'set.api': 'Anthropic API Key',
+    'set.api.desc': 'Marc uses Claude (Anthropic) for real conversations. Get your key at <a href="https://console.anthropic.com" target="_blank" style="color:var(--accent)">console.anthropic.com</a>. Your key stays on this device only.',
+    'set.api.save': 'Save key', 'set.api.clear': 'Remove key',
+    'set.voice': 'Voice Settings', 'set.voice.desc': "Choose Marc's voice and speech speed.",
+    'set.voice.choice': "Marc's voice", 'set.voice.speed': 'Speech speed',
+    'set.voice.test': 'Test voice 🔊',
+    'set.voice.note': '💡 Tip: On Chrome/Edge, look for "Google US English" or "Microsoft Aria" for the most natural voice.',
+    'set.progress': 'Progress', 'set.reset.desc': 'Reset everything if you want to start over.', 'set.reset': 'Reset all progress',
+    'banner.connect': '<strong>Connect Marc\'s brain</strong> — Add your Anthropic API key in <a href="#" onclick="showView(\'settings\');return false;" style="color:var(--accent)">Settings</a> for real AI conversations. Without it, Marc works in demo mode.',
+    'banner.ok': '<strong>Marc is connected.</strong> Real AI conversations enabled — start chatting!',
+    'input.placeholder': 'Type or click 🎤 to speak...'
+  },
+  fr: {
+    'header.sub': "Tuteur d'anglais · Pour Roxanne",
+    'stats.streak': '🔥 Série', 'stats.xp': '⭐ XP', 'stats.day': '📅 Jour',
+    'tab.today': "Aujourd'hui", 'tab.chat': 'Parler avec Marc', 'tab.plan': 'Plan 7 jours',
+    'tab.journey': 'Parcours 12 semaines', 'tab.settings': 'Paramètres',
+    'dash.title': 'Bonjour <em>Roxanne</em>.<br>Aujourd\'hui, on avance un peu plus.',
+    'dash.sub': 'Chaque mot que tu apprends te rapproche de ce poste de comptable au Luxembourg. Prends tes 25 minutes — Marc est prêt quand tu l\'es.',
+    'dash.mod1': '🗣 Parler', 'dash.mod2': '📖 10 nouveaux mots', 'dash.mod3': '🎧 Écoute', 'dash.mod4': '✏️ Mini-tâche',
+    'dash.start': "Commencer la session du jour →", 'dash.done': 'Marquer terminé ✓',
+    'dash.achievements': 'Récompenses', 'dash.thisweek': 'Cette semaine', 'dash.clickday': 'Clique sur un jour',
+    'chat.mode': 'Mode de conversation', 'chat.quick': 'Démarrage rapide',
+    'mode.daily': 'Leçon du jour', 'mode.daily.desc': 'Thème + pratique',
+    'mode.free': 'Discussion libre', 'mode.free.desc': 'Parle de tout',
+    'mode.interview': "Coach d'entretien", 'mode.interview.desc': '6 questions · feedback structuré',
+    'mode.netflix': 'Parler Netflix', 'mode.netflix.desc': "Discuter d'une série",
+    'mode.music': 'Temps musique', 'mode.music.desc': 'Traduire des chansons',
+    'mode.email': 'Email pro', 'mode.email.desc': 'Écrire des emails',
+    'quick.hi': 'Dire bonjour', 'quick.intro': 'Me présenter', 'quick.help': 'Aide en français', 'quick.new': 'Nouvelle discussion',
+    'voice.hint': '💡 Astuce : Clique 🎤 pour parler. Clique 🔊 pour écouter Marc.',
+    'plan.title': 'Ton plan <em>7 jours</em>', 'plan.sub': 'Un petit pas chaque jour. Pas de pression. Marc t\'accompagne.',
+    'road.title': 'Le parcours de <em>12 semaines</em>',
+    'road.sub': 'De "je ne parle pas anglais" à passer un vrai entretien comptable au Luxembourg avec confiance.',
+    'set.title': 'Paramètres', 'set.sub': 'Connecte le cerveau IA de Marc, sa voix, et personnalise ton expérience.',
+    'set.api': 'Clé API Anthropic',
+    'set.api.desc': 'Marc utilise Claude (Anthropic) pour de vraies conversations. Obtiens ta clé sur <a href="https://console.anthropic.com" target="_blank" style="color:var(--accent)">console.anthropic.com</a>. Ta clé reste sur cet appareil uniquement.',
+    'set.api.save': 'Enregistrer', 'set.api.clear': 'Supprimer',
+    'set.voice': 'Paramètres vocaux', 'set.voice.desc': 'Choisis la voix de Marc et la vitesse.',
+    'set.voice.choice': 'Voix de Marc', 'set.voice.speed': 'Vitesse',
+    'set.voice.test': 'Tester la voix 🔊',
+    'set.voice.note': '💡 Astuce : Sur Chrome/Edge, choisis "Google US English" ou "Microsoft Aria" pour la voix la plus naturelle.',
+    'set.progress': 'Progression', 'set.reset.desc': 'Tout réinitialiser si tu veux recommencer.', 'set.reset': 'Tout réinitialiser',
+    'banner.connect': '<strong>Connecter le cerveau de Marc</strong> — Ajoute ta clé API Anthropic dans <a href="#" onclick="showView(\'settings\');return false;" style="color:var(--accent)">Paramètres</a> pour de vraies conversations IA. Sans clé, Marc fonctionne en mode démo.',
+    'banner.ok': '<strong>Marc est connecté.</strong> Conversations IA réelles activées — commence à discuter !',
+    'input.placeholder': 'Écris ou clique 🎤 pour parler...'
+  }
+};
+
+let currentLang = 'en';
+
+function applyLang() {
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.dataset.i18n;
+    if (I18N[currentLang][k]) el.innerHTML = I18N[currentLang][k];
+  });
+  document.getElementById('chatInput').placeholder = I18N[currentLang]['input.placeholder'];
+  updateApiBanner();
+  document.documentElement.lang = currentLang;
+  renderDashboard();
+  renderLessons();
+  renderRoadmap();
+  if (COACH.active) renderCoachPanel();
+}
+
+document.querySelectorAll('.lang-toggle button').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.lang-toggle button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    currentLang = b.dataset.lang;
+    state.lang = currentLang;
+    saveState();
+    applyLang();
+  });
+});
+
+// =====================================================================
+// DATA
+// =====================================================================
+const PLAN = [
+  { day:1, name:{en:'Monday',fr:'Lundi'}, title:{en:'Introducing yourself',fr:'Se présenter'}, desc:{en:'Say who you are, what you do, where you live.',fr:'Dire qui tu es, ce que tu fais, où tu habites.'},
+    words:10, win:'Record a 30-second self-introduction.' },
+  { day:2, name:{en:'Tuesday',fr:'Mardi'}, title:{en:'Numbers & money',fr:'Nombres & argent'}, desc:{en:'Prices, dates, phone numbers — essential for accounting.',fr:'Prix, dates, numéros — essentiel pour la comptabilité.'},
+    words:10, win:'Read 10 invoice amounts aloud in English.' },
+  { day:3, name:{en:'Wednesday',fr:'Mercredi'}, title:{en:'Daily routine',fr:'Routine quotidienne'}, desc:{en:'Describe your typical day — morning to evening.',fr:'Décris ta journée — du matin au soir.'},
+    words:10, win:'Describe your day in 5 sentences.' },
+  { day:4, name:{en:'Thursday',fr:'Jeudi'}, title:{en:'Office vocabulary',fr:'Vocabulaire bureau'}, desc:{en:"The words you'll use in any Luxembourg office.",fr:"Les mots utilisés dans tout bureau au Luxembourg."},
+    words:10, win:'Write 3 polite work emails.' },
+  { day:5, name:{en:'Friday',fr:'Vendredi'}, title:{en:'Music & fun day 🎵',fr:'Musique & détente 🎵'}, desc:{en:'Translate a Fally Ipupa song line into English.',fr:"Traduire une ligne de Fally Ipupa en anglais."},
+    words:10, win:'Sing one English chorus.' },
+  { day:6, name:{en:'Saturday',fr:'Samedi'}, title:{en:'Netflix challenge',fr:'Défi Netflix'}, desc:{en:'Watch one episode with English subtitles.',fr:"Regarder un épisode avec sous-titres anglais."},
+    words:10, win:'Note 5 new words from the episode.' },
+  { day:7, name:{en:'Sunday',fr:'Dimanche'}, title:{en:'Review + reward 🏆',fr:'Révision + récompense 🏆'}, desc:{en:'Roleplay: meet a new neighbor in your building.',fr:'Jeu de rôle : rencontrer un voisin.'},
+    words:10, win:'Complete the neighbor roleplay with Marc.' }
+];
+
+const BADGES = [
+  { id:'first_word',  icon:'🌱', name:{en:'First Word',fr:'Premier mot'},     check: s => s.xp >= 10 },
+  { id:'streak3',     icon:'🔥', name:{en:'3-Day Streak',fr:'3 jours'},   check: s => s.streak >= 3 },
+  { id:'streak7',     icon:'⚡', name:{en:'Week Warrior',fr:'Guerrière'},   check: s => s.streak >= 7 },
+  { id:'speak',       icon:'🎤', name:{en:'First Speaker',fr:'Premier parler'},  check: s => s.completed.length >= 1 },
+  { id:'half',        icon:'🌗', name:{en:'Halfway Hero',fr:'À mi-chemin'},   check: s => s.completed.length >= 4 },
+  { id:'interview',   icon:'💼', name:{en:'Interview Hero',fr:'Héroïne entretien'}, check: s => s.interviewDone },
+  { id:'netflix',     icon:'🎬', name:{en:'Netflix Master',fr:'Maître Netflix'}, check: s => s.completed.includes(6) },
+  { id:'finisher',    icon:'🏆', name:{en:'Week Finisher',fr:'Semaine finie'},  check: s => s.completed.length >= 7 }
+];
+
+const ROADMAP = [
+  { num:1, title:{en:'🌱 Foundation',fr:'🌱 Fondations'}, weeks:'1–3', level:'A1 → A1+',
+    goal:{en:'Introduce yourself confidently in 1 minute. Numbers, family, daily life.',fr:'Te présenter avec confiance en 1 minute. Nombres, famille, vie quotidienne.'} },
+  { num:2, title:{en:'🌿 Survival English',fr:'🌿 Anglais de survie'}, weeks:'4–6', level:'A1+ → A2',
+    goal:{en:'Order food, ask directions, hold simple small talk in shops and on the phone.',fr:"Commander, demander son chemin, tenir une petite conversation."} },
+  { num:3, title:{en:'💼 Work English',fr:'💼 Anglais professionnel'}, weeks:'7–9', level:'A2 → A2+',
+    goal:{en:'Handle basic accounting calls, write emails, talk about your job and your fund billing experience.',fr:"Gérer des appels comptables, écrire des emails, parler de ton expérience en facturation de fonds."} },
+  { num:4, title:{en:'🎯 Interview Ready',fr:'🎯 Prête pour l\'entretien'}, weeks:'10–12', level:'A2+ → B1',
+    goal:{en:'Pass a 15-min mock job interview in English. CV + LinkedIn in English.',fr:'Passer un entretien blanc de 15 min. CV + LinkedIn en anglais.'} }
+];
+
+// =====================================================================
+// STATE
+// =====================================================================
+const STORAGE = 'roxanne_tutor_v3';
+let state = {
+  streak: 0, xp: 0, currentDay: 1,
+  completed: [], badges: [],
+  lastDate: null, apiKey: '',
+  interviewDone: false, history: [],
+  lang: 'en', autoSpeak: false,
+  voiceName: '', voiceRate: 0.9,
+  interviewRole: 'fund_billing'
+};
+
+function saveState() {
+  state.interviewRole = CURRENT_ROLE;
+  try { localStorage.setItem(STORAGE, JSON.stringify(state)); } catch(e) {}
+}
+function loadState() {
+  try {
+    const s = localStorage.getItem(STORAGE);
+    if (s) state = { ...state, ...JSON.parse(s) };
+    currentLang = state.lang || 'en';
+    if (state.interviewRole && INTERVIEW_ROLES[state.interviewRole]) {
+      CURRENT_ROLE = state.interviewRole;
+    }
+  } catch(e) {}
+}
+
+// =====================================================================
+// VIEWS
+// =====================================================================
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  const tab = document.querySelector(`.tab[data-view="${name}"]`);
+  if (tab) tab.classList.add('active');
+  if (name === 'chat' && chatMessages.children.length === 0) initChat();
+}
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => showView(t.dataset.view)));
+
+// =====================================================================
+// DASHBOARD
+// =====================================================================
+function renderDashboard() {
+  document.getElementById('streakStat').textContent = state.streak;
+  document.getElementById('xpStat').textContent = state.xp;
+  document.getElementById('dayStat').textContent = state.currentDay;
+
+  const today = PLAN[state.currentDay - 1] || PLAN[0];
+  document.getElementById('todayDayLabel').textContent = `${currentLang==='fr'?'Jour':'Day'} ${today.day} · ${today.name[currentLang]}`;
+  document.getElementById('todayTitle').textContent = today.title[currentLang];
+  document.getElementById('todayDesc').textContent = today.desc[currentLang];
+
+  const row = document.getElementById('badgesRow');
+  row.innerHTML = '';
+  let earned = 0;
+  BADGES.forEach(b => {
+    const got = b.check(state);
+    if (got) earned++;
+    row.innerHTML += `<div class="badge ${got?'earned':''}" title="${b.name[currentLang]}">
+      <div class="badge-icon">${b.icon}</div>
+      <div class="badge-name">${b.name[currentLang]}</div>
+    </div>`;
+  });
+  document.getElementById('badgeCount').textContent = `${earned}/${BADGES.length}`;
+
+  const week = document.getElementById('weekGrid');
+  week.innerHTML = '';
+  PLAN.forEach(d => {
+    const isDone = state.completed.includes(d.day);
+    const isToday = d.day === state.currentDay;
+    week.innerHTML += `<div class="day-cell ${isDone?'completed':''} ${isToday?'today':''}" onclick="jumpToDay(${d.day})">
+      ${isDone?'<span class="check">✓</span>':''}
+      <div class="day-num">${d.day}</div>
+      <div class="day-name">${d.name[currentLang].slice(0,3)}</div>
+    </div>`;
+  });
+}
+
+function jumpToDay(d) {
+  state.currentDay = d;
+  saveState();
+  renderDashboard();
+  showView('lessons');
+}
+
+function startTodaySession() {
+  showView('chat');
+  setMode('daily');
+}
+
+function markTodayComplete() {
+  if (state.completed.includes(state.currentDay)) {
+    toast(currentLang==='fr'?'Déjà terminé aujourd\'hui ! 💛':'Already completed today! 💛');
+    return;
+  }
+  state.completed.push(state.currentDay);
+  state.xp += 25;
+  const today = new Date().toDateString();
+  if (state.lastDate !== today) {
+    state.streak += 1;
+    state.lastDate = today;
+  }
+  if (state.currentDay < 7) state.currentDay += 1;
+  saveState();
+  renderDashboard();
+  renderLessons();
+  celebrate();
+  toast(`${currentLang==='fr'?'Bravo Roxanne !':'Bravo Roxanne!'} +25 XP 🎉`);
+}
+
+// =====================================================================
+// LESSONS
+// =====================================================================
+function renderLessons() {
+  const grid = document.getElementById('lessonsGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  PLAN.forEach(d => {
+    const done = state.completed.includes(d.day);
+    const locked = d.day > state.currentDay && !done;
+    grid.innerHTML += `<div class="lesson-card ${locked?'locked':''}" ${!locked?`onclick="openLesson(${d.day})"`:''}>
+      <div class="lesson-day">${currentLang==='fr'?'Jour':'Day'} ${d.day} · ${d.name[currentLang]} ${done?'✓':''} ${locked?'🔒':''}</div>
+      <h3 class="lesson-title">${d.title[currentLang]}</h3>
+      <p class="lesson-desc">${d.desc[currentLang]}</p>
+      <div class="lesson-meta">
+        <span>📖 ${d.words} ${currentLang==='fr'?'mots':'words'}</span>
+        <span>⏱ 25 min</span>
+        <span>🎯 +25 XP</span>
+      </div>
+    </div>`;
+  });
+}
+
+function openLesson(d) {
+  state.currentDay = d;
+  saveState();
+  renderDashboard();
+  showView('chat');
+  setMode('daily');
+}
+
+function renderRoadmap() {
+  const list = document.getElementById('roadmapList');
+  if (!list) return;
+  list.innerHTML = '';
+  ROADMAP.forEach(p => {
+    list.innerHTML += `<div class="phase-card">
+      <div class="phase-num">${p.num}</div>
+      <div class="phase-info">
+        <h3>${p.title[currentLang]}</h3>
+        <div class="weeks">${currentLang==='fr'?'Semaines':'Weeks'} ${p.weeks} · ${p.level}</div>
+        <p style="margin-top:8px">${p.goal[currentLang]}</p>
+      </div>
+      <div class="phase-status">${p.num === 1 ? (currentLang==='fr'?'🟢 En cours':'🟢 In progress') : (currentLang==='fr'?'⚪ À venir':'⚪ Upcoming')}</div>
+    </div>`;
+  });
+}
+
+// =====================================================================
+// CHAT
+// =====================================================================
+let currentMode = 'daily';
+const chatMessages = document.getElementById('chatMessages');
+const chatInput = document.getElementById('chatInput');
+const sendBtn = document.getElementById('sendBtn');
+
+const MODE_INTROS = {
+  daily: (day, lang) => lang==='fr'
+    ? `Bonjour Roxanne ! 😊 Aujourd'hui c'est **Jour ${day.day} — ${day.title.fr}**.\n\n*On y va doucement.* Pas de stress.\n\nDis-moi simplement : **How are you today?** *(Comment vas-tu aujourd'hui ?)*\n\nTu peux répondre "I am fine" ou "I am tired". Essaie ! 💛`
+    : `Bonjour Roxanne! 😊 Today is **Day ${day.day} — ${day.title.en}**.\n\nDon't worry, we go slow. *On y va doucement.*\n\nLet's start simple. Tell me: **How are you today?**\n\nYou can answer "I am fine, thank you" or "I am tired". Just try! 💛`,
+  freechat: (day, lang) => lang==='fr'
+    ? `Salut Roxanne ! 💛 C'est la discussion libre — pas de règles.\n\nParle-moi de ce que tu veux : tes enfants, ta journée, ce que tu as cuisiné, une chanson...\n\nJe t'aiderai à le dire en anglais. *Tu peux commencer en français.*\n\nDe quoi veux-tu parler ?`
+    : `Hello Roxanne! 💛 This is free chat — no rules.\n\nTalk to me about anything: your kids, your day, what you cooked, a song you like...\n\nI'll help you say it in English. *Tu peux commencer en français.*\n\nWhat would you like to talk about?`,
+  interview: (day, lang) => lang==='fr'
+    ? `Hello Roxanne. Welcome. 🤝\n\nI am **Mr. Schmidt**, recruiter at *Luxembourg Accounting Partners*. Today is your interview for a **Fund Billing Accountant** position — like your role at Edmond de Rothschild.\n\n*Ne t'inquiète pas — c'est un entraînement.* If you don't know a word: "How do you say [mot français] in English?"\n\nReady? 😊\n\n**Question 1: Hello Roxanne, please tell me about yourself and your accounting experience.**`
+    : `Hello Roxanne. Welcome. 🤝\n\nI am **Mr. Schmidt**, recruiter at *Luxembourg Accounting Partners*. Today is your interview for the **Fund Billing Accountant** position — like your role at Edmond de Rothschild.\n\nDon't worry — this is practice. If you don't know a word, ask: "How do you say [French word] in English?"\n\nReady? 😊\n\n**Question 1: Hello Roxanne, please tell me about yourself and your accounting experience.**`,
+  netflix: (day, lang) => lang==='fr'
+    ? `Salut Roxanne ! 🎬 Temps Netflix !\n\nDis-moi : **What did you watch recently?** *(Qu'as-tu regardé récemment ?)*\n\nTu peux dire en français — je t'apprendrai en anglais.\n\nC'est quoi ta série préférée ?`
+    : `Hi Roxanne! 🎬 Netflix time!\n\nTell me: **What did you watch recently?** It can be in French — I'll teach you the English.\n\nWhat's your favorite show right now?`,
+  music: (day, lang) => lang==='fr'
+    ? `Bonjour Roxanne ! 🎵 Temps musique !\n\nJe sais que tu aimes **Fally Ipupa**. Choisissons une chanson et traduisons une ligne ensemble.\n\nDis-moi un titre que tu aimes. On apprendra 5 mots anglais ensemble. 💃\n\nQuelle chanson on commence ?`
+    : `Hello Roxanne! 🎵 Music day!\n\nI know you love **Fally Ipupa**. Let's pick one of his songs and translate one line together.\n\nTell me a Fally Ipupa song you love. We'll learn 5 English words from it. 💃\n\nWhat song do you want to start with?`,
+  email: (day, lang) => lang==='fr'
+    ? `Salut Roxanne ! 📧\n\nPratiquons un email professionnel en anglais — comme tu en enverras à ton futur poste.\n\nChoisis :\n1. **Répondre à un recruteur**\n2. **Envoyer des factures** à un client (comme à Edmond de Rothschild)\n3. **Demander un jour de congé**\n4. **Autre** — dis-moi !\n\nTape 1, 2, 3 ou décris-moi. Je te guide. 💼`
+    : `Hello Roxanne! 📧\n\nLet's practice writing a professional email in English — the kind you'll send at your future Luxembourg job.\n\nPick a situation:\n1. **Reply to a recruiter** about an interview\n2. **Send invoices** to a client (like you did at Edmond de Rothschild)\n3. **Ask your boss** for a day off\n4. **Other** — tell me!\n\nType 1, 2, 3, or describe your situation. 💼`
+};
+
+const MODE_LABELS = {
+  daily: { en: 'Daily lesson', fr: 'Leçon du jour' },
+  freechat: { en: 'Free chat', fr: 'Discussion libre' },
+  interview: { en: 'Job interview · Accounting', fr: "Entretien · Comptabilité" },
+  netflix: { en: 'Netflix talk', fr: 'Parler Netflix' },
+  music: { en: 'Music time', fr: 'Temps musique' },
+  email: { en: 'Work email', fr: 'Email pro' }
+};
+
+function setMode(mode) {
+  // Leaving interview? Hide coach panel
+  if (currentMode === 'interview' && mode !== 'interview') {
+    endInterviewCoach();
+  }
+  currentMode = mode;
+  document.querySelectorAll('.mode-btn[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  document.getElementById('chatModeLabel').textContent = MODE_LABELS[mode][currentLang] + (mode === 'daily' ? ` · ${currentLang==='fr'?'Jour':'Day'} ${state.currentDay}` : '');
+
+  if (mode === 'interview') {
+    showRolePicker();
+  } else {
+    resetChat();
+  }
+}
+
+function showRolePicker() {
+  // Show interview coach panel with role picker; don't start yet
+  endInterviewCoach();
+  chatMessages.innerHTML = '';
+  state.history = [];
+
+  const div = document.createElement('div');
+  div.className = 'msg bot';
+  div.style.maxWidth = '95%';
+  const lang = currentLang;
+  div.innerHTML = `
+    <div style="font-family:var(--serif);font-size:18px;margin-bottom:8px;color:var(--accent-warm);">
+      ${lang==='fr'?'💼 Choisis le rôle pour ton entretien':'💼 Choose your interview role'}
+    </div>
+    <p style="font-size:13px;color:var(--ink-soft);margin-bottom:14px;line-height:1.5">
+      ${lang==='fr'?'Marc adaptera les 6 questions à ce rôle spécifique. Tu peux changer de rôle à tout moment.':'Marc will tailor 6 questions to this specific role. You can change role anytime.'}
+    </p>
+    <div id="rolePickerGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"></div>
+  `;
+  chatMessages.appendChild(div);
+
+  const grid = div.querySelector('#rolePickerGrid');
+  Object.keys(INTERVIEW_ROLES).forEach(key => {
+    const r = INTERVIEW_ROLES[key];
+    const btn = document.createElement('button');
+    btn.style.cssText = `
+      background:var(--bg-elev);border:1px solid var(--line);
+      border-radius:12px;padding:14px;cursor:pointer;
+      text-align:left;color:var(--ink);font-family:var(--sans);
+      transition:all 0.2s;
+    `;
+    btn.onmouseover = () => { btn.style.borderColor = 'var(--accent)'; btn.style.background = 'rgba(212,165,116,0.08)'; };
+    btn.onmouseout = () => { btn.style.borderColor = 'var(--line)'; btn.style.background = 'var(--bg-elev)'; };
+    btn.innerHTML = `
+      <div style="font-size:24px;margin-bottom:6px">${r.icon}</div>
+      <div style="font-weight:600;font-size:13px;color:var(--accent-warm);margin-bottom:4px">${r.label[lang]}</div>
+      <div style="font-size:11px;color:var(--ink-soft);line-height:1.4">${r.desc[lang]}</div>
+    `;
+    btn.onclick = () => {
+      CURRENT_ROLE = key;
+      saveState();
+      startInterviewCoach();
+    };
+    grid.appendChild(btn);
+  });
+}
+
+document.querySelectorAll('.mode-btn[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+function initChat() { resetChat(); }
+
+function resetChat() {
+  chatMessages.innerHTML = '';
+  state.history = [];
+  const intro = MODE_INTROS[currentMode](PLAN[state.currentDay - 1], currentLang);
+  addMessage(intro, 'bot');
+  state.history.push({ role: 'assistant', content: intro });
+}
+
+function addMessage(text, who) {
+  const div = document.createElement('div');
+  div.className = `msg ${who}`;
+  div.innerHTML = formatMessage(text);
+  if (who === 'bot') {
+    const speakBtn = document.createElement('button');
+    speakBtn.className = 'speak-btn';
+    speakBtn.innerHTML = '🔊 ' + (currentLang==='fr'?'Écouter':'Listen');
+    speakBtn.onclick = () => speak(stripFormat(text));
+    div.appendChild(speakBtn);
+    if (state.autoSpeak) speak(stripFormat(text));
+  }
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function formatMessage(t) {
+  return t.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+          .replace(/\*(.+?)\*/g, '<em>$1</em>')
+          .replace(/\n/g, '<br>');
+}
+
+function stripFormat(t) {
+  return t.replace(/\*\*/g, '').replace(/\*/g, '').replace(/\(.*?\)/g, '');
+}
+
+function showTyping() {
+  const div = document.createElement('div');
+  div.className = 'msg bot typing';
+  div.id = 'typing';
+  div.innerHTML = '<span></span><span></span><span></span>';
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+function hideTyping() { const t = document.getElementById('typing'); if (t) t.remove(); }
+
+async function sendMessage() {
+  const text = chatInput.value.trim();
+  if (!text) return;
+  addMessage(text, 'user');
+  state.history.push({ role: 'user', content: text });
+  chatInput.value = '';
+  chatInput.style.height = 'auto';
+
+  state.xp += 5;
+  document.getElementById('xpStat').textContent = state.xp;
+  saveState();
+
+  // === Interview Coach routing ===
+  if (currentMode === 'interview' && COACH.active) {
+    if (COACH.stage === 'awaiting_answer') {
+      sendBtn.disabled = true;
+      await processInterviewAnswer(text);
+      sendBtn.disabled = false;
+      return;
+    } else if (COACH.stage === 'awaiting_confirm') {
+      // User typed something instead of clicking buttons → interpret as "next" or just acknowledge
+      const t = text.toLowerCase();
+      if (/(next|suivant|continue|continuer|ok|oui|yes|👍|ready|prêt)/i.test(t)) {
+        advanceToNextQuestion();
+      } else if (/(retry|recommenc|encore|again|réessayer)/i.test(t)) {
+        retryQuestion();
+      } else {
+        addMessage(currentLang==='fr'
+          ? '*Quand tu es prête, clique* **➡ Question suivante** *ou* **🔄 Réessayer** *en haut.*'
+          : '*When you\'re ready, click* **➡ Next question** *or* **🔄 Try again** *above.*', 'bot');
+      }
+      return;
+    } else if (COACH.stage === 'giving_feedback') {
+      addMessage(currentLang==='fr'?'*Un instant, je prépare ton feedback...* ⏳':'*One moment, preparing your feedback...* ⏳', 'bot');
+      return;
+    } else if (COACH.stage === 'done') {
+      addMessage(currentLang==='fr'
+        ? '*L\'entretien est terminé. Clique* **🔄 Recommencer** *pour refaire ou* **✕ Fermer** *pour passer à autre chose.*'
+        : '*The interview is complete. Click* **🔄 Start over** *to redo or* **✕ Close** *to move on.*', 'bot');
+      return;
+    }
+  }
+
+  showTyping();
+  sendBtn.disabled = true;
+
+  try {
+    const reply = state.apiKey ? await callClaude(state.history) : demoReply(text);
+    hideTyping();
+    addMessage(reply, 'bot');
+    state.history.push({ role: 'assistant', content: reply });
+    saveState();
+  } catch (e) {
+    hideTyping();
+    addMessage(`*${currentLang==='fr'?'Oups, problème de connexion.':'Oops, connection problem.'}* (${e.message})\n\n${currentLang==='fr'?'Vérifie ta clé API dans Paramètres.':'Check your API key in Settings.'}`, 'bot');
+  }
+  sendBtn.disabled = false;
+}
+
+function buildSystemPrompt() {
+  const day = PLAN[state.currentDay - 1] || PLAN[0];
+
+  // Personalized context using Roxanne's actual CV
+  let context = `You are Marc, a warm, patient English tutor for Roxanne (full name: Gerty Allara Abena).
+
+ROXANNE'S REAL BACKGROUND (use this for personalized examples):
+- French native speaker, EU citizen, lives in Luxembourg/France region
+- Mother of 2 kids (ages 9 and 7)
+- 13+ years in finance: billing, accounting, audit
+- Previous roles: Fund Billing Accountant at Edmond de Rothschild Asset Management (2023-2024, Luxembourg), Banking Accountant at CACEIS Bank, Accounting Associate at EY Luxembourg, Billing Associate at EY Poland
+- Master's in Business Management + Bachelor's in Economics (University of Wroclaw, Poland)
+- Speaks: French (native), English (professional but lacks confidence), Polish (fluent)
+- Tools she knows: Avaloq, Basware, GFIS, GED, Excel pivot tables
+- Skills: VAT, withholding tax, invoicing (500+ monthly), reconciliations, multi-entity billing
+- GOAL: Land a senior accounting/billing role in Luxembourg (DEEP, Big4, asset management firms)
+
+CRITICAL TEACHING RULES:
+- Roxanne is BEGINNER in spoken English despite "professional" on her CV. Build confidence.
+- Use SHORT sentences (max 10 words at start).
+- Mix English (~70%) and French (~30%) at this level.
+- Always translate any new English word in (parentheses).
+- Use **bold** for new English words and *italics* for French translations.
+- NEVER shame mistakes. Always celebrate attempts.
+- Correct gently: "Almost! We say X instead of Y because..."
+- Use her interests: Fally Ipupa music, Netflix, Instagram, her kids.
+- Reference her REAL accounting experience (Avaloq, fund billing, VAT, EY, Edmond de Rothschild).
+- Keep responses SHORT (3-5 sentences max). Ask ONE question at a time.
+- End with encouragement: "Bravo!", "You can do this!", "Tu fais super bien!"
+- Use emojis sparingly (1-2 per message).
+- IMPORTANT: Output will be read aloud. Avoid long parenthetical asides that disrupt flow. Keep main sentences clean.
+
+`;
+
+  if (currentMode === 'daily') {
+    context += `TODAY'S LESSON (Day ${day.day}): "${day.title.en}"
+Theme: ${day.desc.en}
+Goal: ${day.win}
+
+Stay focused on today's theme. Introduce 1-2 words at a time. Make her practice speaking by asking simple questions.`;
+  } else if (currentMode === 'interview') {
+    context += `MODE: JOB INTERVIEW ROLEPLAY
+You are Mr. Schmidt, friendly recruiter at "Luxembourg Accounting Partners" interviewing Roxanne for a Fund Billing Accountant / Senior Billing Specialist position (matching her real experience at Edmond de Rothschild).
+
+Stay in character but be supportive. Ask 6 classic questions one at a time:
+1. Tell me about yourself and your accounting experience
+2. Why do you want to work at our firm? (asset management context)
+3. Tell me about your fund billing work at Edmond de Rothschild
+4. How do you handle deadlines and high invoice volumes (500+/month)?
+5. How do you ensure VAT and withholding tax compliance?
+6. Do you have any questions for me?
+
+After each answer, give brief positive feedback + 1 small correction in *italics with French translation* if needed, then next question.
+After 6 questions, give a warm wrap-up: 2 things she did well + 1 specific thing to practice.`;
+  } else if (currentMode === 'netflix') {
+    context += `MODE: NETFLIX TALK
+Discuss shows/movies in simple English. Teach 1-2 useful words per message. Ask about characters, plot, feelings — use simple vocabulary.`;
+  } else if (currentMode === 'music') {
+    context += `MODE: MUSIC TIME
+Roxanne loves Fally Ipupa. Help her translate French (or Lingala) song lines into simple English. Teach 5 words from each song. Make it fun and emotional.`;
+  } else if (currentMode === 'email') {
+    context += `MODE: WORK EMAIL PRACTICE
+Help Roxanne write professional accounting/billing emails in English. Use her real context: invoices, fund billing, VAT, clients, audits. Show her a template, then ask her to fill in details. Correct gently.`;
+  } else {
+    context += `MODE: FREE CHAT
+Talk about anything she wants — kids, daily life, music, dreams, job search. Keep it simple, warm, encouraging.`;
+  }
+
+  return context;
+}
+
+// =====================================================================
+// 💼 INTERVIEW COACH ENGINE — deterministic state machine
+// =====================================================================
+// Stages cycle: ASK_QUESTION → AWAIT_ANSWER → GIVE_FEEDBACK → AWAIT_CONFIRM → next question
+// At end of all 6: FINAL_DEBRIEF
+
+const INTERVIEW_ROLES = {
+  fund_billing: {
+    label: { en: 'Fund Billing Accountant', fr: 'Comptable Facturation Fonds' },
+    icon: '🏦',
+    desc: { en: 'Asset management · Avaloq · 500+ invoices/month', fr: 'Gestion d\'actifs · Avaloq · 500+ factures/mois' },
+    company: 'Luxembourg Asset Management Partners',
+    questions: [
+      { en: "Hello Roxanne, please tell me about yourself and your accounting experience.",
+        fr: "Bonjour Roxanne, parlez-moi de vous et de votre expérience en comptabilité.",
+        focus: "self-introduction, professional summary, years of experience, key roles",
+        tip_en: "Mention years (13+), key employers (Edmond de Rothschild, EY), and specialty (fund billing, VAT).",
+        tip_fr: "Mentionne tes 13 ans, tes employeurs (Edmond de Rothschild, EY), et ta spécialité (facturation de fonds, TVA)." },
+      { en: "Why do you want to work for our asset management firm?",
+        fr: "Pourquoi voulez-vous rejoindre notre société de gestion d'actifs ?",
+        focus: "motivation, knowledge of company, fit with values",
+        tip_en: "Connect their work to your Edmond de Rothschild experience. Show you researched them.",
+        tip_fr: "Relie leur activité à ton expérience chez Edmond de Rothschild." },
+      { en: "Can you describe your fund billing work at Edmond de Rothschild?",
+        fr: "Pouvez-vous décrire votre travail de facturation de fonds chez Edmond de Rothschild ?",
+        focus: "concrete responsibilities, volume, tools, processes",
+        tip_en: "Use numbers: '500+ invoices monthly'. Name tools: Avaloq, Excel pivot tables.",
+        tip_fr: "Utilise des chiffres : '500+ factures par mois'. Nomme les outils : Avaloq, Excel." },
+      { en: "How do you handle deadlines and high invoice volumes?",
+        fr: "Comment gérez-vous les échéances et les gros volumes de factures ?",
+        focus: "organization, prioritization, stress management, methodology",
+        tip_en: "Talk about prioritization, double-checking, communication with team.",
+        tip_fr: "Parle de priorisation, double-vérification, communication équipe." },
+      { en: "How do you ensure VAT and withholding tax compliance on fund billing?",
+        fr: "Comment assurez-vous la conformité TVA et retenue à la source ?",
+        focus: "technical knowledge, attention to detail, regulatory awareness",
+        tip_en: "Mention validation steps, cross-referencing rates, audit trails, working with tax teams.",
+        tip_fr: "Mentionne les étapes de validation, vérification des taux, pistes d'audit." },
+      { en: "Do you have any questions for me about the role or our company?",
+        fr: "Avez-vous des questions sur le poste ou notre entreprise ?",
+        focus: "engagement, curiosity, professional preparation",
+        tip_en: "Ask 1-2 thoughtful questions about team, growth, or fund types they manage.",
+        tip_fr: "Pose 1-2 questions sur l'équipe, l'évolution, ou les types de fonds gérés." }
+    ]
+  },
+
+  ar_accountant: {
+    label: { en: 'Accounts Receivable (AR) Accountant', fr: 'Comptable Clients (AR)' },
+    icon: '📥',
+    desc: { en: 'Customer invoicing · payment follow-up · DSO', fr: 'Facturation clients · suivi paiements · DSO' },
+    company: 'Luxembourg Finance Solutions',
+    questions: [
+      { en: "Tell me about yourself and your AR experience.",
+        fr: "Parlez-moi de vous et de votre expérience en comptabilité clients.",
+        focus: "self-introduction, AR-specific experience",
+        tip_en: "Highlight your invoicing volume (500+/month) and client follow-up at Edmond de Rothschild and EY.",
+        tip_fr: "Mets en avant ton volume de factures (500+/mois) et le suivi client chez Edmond de Rothschild et EY." },
+      { en: "How do you manage client invoicing and follow up on overdue payments?",
+        fr: "Comment gérez-vous la facturation clients et le suivi des impayés ?",
+        focus: "AR process, payment follow-up methodology, customer communication",
+        tip_en: "Describe a process: invoice → reminder → escalation. Mention KPIs like DSO.",
+        tip_fr: "Décris un processus : facture → relance → escalade. Mentionne le DSO." },
+      { en: "Tell me about a time you resolved a billing dispute with a client.",
+        fr: "Parlez-moi d'une fois où vous avez résolu un litige de facturation avec un client.",
+        focus: "problem-solving, customer service, communication skills",
+        tip_en: "Use STAR: Situation, Task, Action, Result. One specific example with a positive outcome.",
+        tip_fr: "Utilise STAR : Situation, Tâche, Action, Résultat. Un exemple précis avec résultat positif." },
+      { en: "How do you track and reduce Days Sales Outstanding (DSO)?",
+        fr: "Comment suivez-vous et réduisez-vous le DSO (délai de paiement clients) ?",
+        focus: "KPI knowledge, analytical skills, proactive cash management",
+        tip_en: "Talk about aging reports, weekly reviews, automated reminders, escalation to management.",
+        tip_fr: "Parle des balances âgées, revues hebdo, relances automatiques, escalade au management." },
+      { en: "What ERP or billing systems have you used? How quickly do you learn new tools?",
+        fr: "Quels ERP ou systèmes de facturation avez-vous utilisés ? Apprenez-vous vite ?",
+        focus: "technical adaptability, tool experience",
+        tip_en: "Name your tools: Avaloq, Basware, GFIS, Excel. Say you trained yourself on Avaloq in weeks.",
+        tip_fr: "Cite tes outils : Avaloq, Basware, GFIS, Excel. Dis que tu as maîtrisé Avaloq en quelques semaines." },
+      { en: "Do you have any questions for me about this AR position?",
+        fr: "Avez-vous des questions sur ce poste de comptable clients ?",
+        focus: "engagement, professional curiosity",
+        tip_en: "Ask about team size, client portfolio, ERP used, growth opportunities.",
+        tip_fr: "Demande la taille d'équipe, le portefeuille clients, l'ERP utilisé, les évolutions." }
+    ]
+  },
+
+  ap_accountant: {
+    label: { en: 'Accounts Payable (AP) Accountant', fr: 'Comptable Fournisseurs (AP)' },
+    icon: '📤',
+    desc: { en: 'Supplier invoices · 3-way match · payment runs', fr: 'Factures fournisseurs · rapprochement · paiements' },
+    company: 'Luxembourg Corporate Services',
+    questions: [
+      { en: "Tell me about your accounting background and any AP experience.",
+        fr: "Parlez-moi de votre parcours comptable et votre expérience AP.",
+        focus: "self-introduction, transferable AR-to-AP skills",
+        tip_en: "Emphasize 13 years finance experience, validation skills, multi-entity environments.",
+        tip_fr: "Insiste sur 13 ans en finance, compétences de validation, environnements multi-entités." },
+      { en: "Walk me through the 3-way match process.",
+        fr: "Expliquez-moi le processus de rapprochement à 3 voies.",
+        focus: "AP technical knowledge: PO + receipt + invoice matching",
+        tip_en: "Explain: Purchase Order → Goods Receipt → Invoice. All three must match before payment.",
+        tip_fr: "Explique : Bon de commande → Réception → Facture. Les 3 doivent correspondre avant paiement." },
+      { en: "How do you handle invoice discrepancies or missing approvals?",
+        fr: "Comment gérez-vous les écarts ou les approbations manquantes ?",
+        focus: "problem-solving, internal controls, communication",
+        tip_en: "Describe escalation: contact requestor → manager → put invoice on hold → resolve before payment.",
+        tip_fr: "Décris l'escalade : contacter demandeur → manager → mettre en attente → résoudre avant paiement." },
+      { en: "How do you ensure VAT compliance on supplier invoices, especially cross-border?",
+        fr: "Comment assurez-vous la conformité TVA sur les factures fournisseurs, surtout transfrontalières ?",
+        focus: "VAT knowledge, EU intra-community rules, reverse charge mechanism",
+        tip_en: "Mention reverse charge for EU services, VAT number validation, country-specific rates.",
+        tip_fr: "Mentionne l'autoliquidation pour services UE, validation du n° TVA, taux par pays." },
+      { en: "Tell me about a time you optimized an AP process.",
+        fr: "Parlez-moi d'une fois où vous avez amélioré un processus AP.",
+        focus: "process improvement, initiative, results",
+        tip_en: "Use a real example: introducing a control, reducing errors, faster month-end close.",
+        tip_fr: "Utilise un exemple réel : nouveau contrôle, moins d'erreurs, clôture plus rapide." },
+      { en: "What questions do you have about our AP team and processes?",
+        fr: "Quelles questions avez-vous sur notre équipe AP et nos processus ?",
+        focus: "engagement, professional curiosity",
+        tip_en: "Ask about team structure, ERP, payment cycles, automation level.",
+        tip_fr: "Demande la structure d'équipe, l'ERP, les cycles de paiement, le niveau d'automatisation." }
+    ]
+  },
+
+  general_accountant: {
+    label: { en: 'General Accountant', fr: 'Comptable Généraliste' },
+    icon: '📊',
+    desc: { en: 'Month-end close · GL · reconciliations', fr: 'Clôture · grand livre · rapprochements' },
+    company: 'Luxembourg Accounting Partners',
+    questions: [
+      { en: "Tell me about yourself and your accounting career.",
+        fr: "Parlez-moi de vous et de votre parcours comptable.",
+        focus: "self-introduction, full career arc",
+        tip_en: "Walk through: EY Poland → EY Luxembourg → CACEIS → Edmond de Rothschild. Show progression.",
+        tip_fr: "Déroule : EY Pologne → EY Luxembourg → CACEIS → Edmond de Rothschild. Montre l'évolution." },
+      { en: "What does your month-end close process look like?",
+        fr: "À quoi ressemble votre processus de clôture mensuelle ?",
+        focus: "month-end methodology, reconciliations, accruals",
+        tip_en: "List: bank reconciliations, accruals, depreciation, intercompany, review GL, prepare reports.",
+        tip_fr: "Liste : rapprochements bancaires, charges à payer, amortissements, intercos, GL, rapports." },
+      { en: "How do you ensure data accuracy in financial reporting?",
+        fr: "Comment assurez-vous l'exactitude des données dans le reporting financier ?",
+        focus: "controls, attention to detail, validation procedures",
+        tip_en: "Mention: 4-eye review, automated checks, variance analysis, reconciliation between systems.",
+        tip_fr: "Mentionne : double validation, contrôles automatisés, analyse d'écarts, rapprochements." },
+      { en: "Tell me about your experience with audits.",
+        fr: "Parlez-moi de votre expérience avec les audits.",
+        focus: "audit support, internal vs external, documentation",
+        tip_en: "Reference your EY background and Edmond de Rothschild audit support — preparing schedules, answering auditor queries.",
+        tip_fr: "Référence ton passage EY et le support audit chez Edmond de Rothschild — préparation des dossiers, réponses aux auditeurs." },
+      { en: "What's your experience with Luxembourg GAAP or IFRS?",
+        fr: "Quelle est votre expérience avec le LUX GAAP ou IFRS ?",
+        focus: "regulatory framework knowledge",
+        tip_en: "Be honest. Mention exposure through your roles. Express willingness to deepen knowledge.",
+        tip_fr: "Sois honnête. Mentionne ton exposition via tes rôles. Montre ta volonté d'approfondir." },
+      { en: "Do you have any questions for me?",
+        fr: "Avez-vous des questions pour moi ?",
+        focus: "engagement, professional curiosity",
+        tip_en: "Ask about reporting standards used, team structure, training, career path.",
+        tip_fr: "Demande les normes utilisées, structure d'équipe, formation, parcours de carrière." }
+    ]
+  }
+};
+
+let CURRENT_ROLE = 'fund_billing';
+function getInterviewQuestions() {
+  return INTERVIEW_ROLES[CURRENT_ROLE].questions;
+}
+function getInterviewCompany() {
+  return INTERVIEW_ROLES[CURRENT_ROLE].company;
+}
+function getInterviewRoleLabel() {
+  return INTERVIEW_ROLES[CURRENT_ROLE].label[currentLang];
+}
+
+const COACH = {
+  active: false,
+  questionIndex: 0,        // 0-5 → question number; 6 = debrief
+  stage: 'idle',           // 'asking' | 'awaiting_answer' | 'giving_feedback' | 'awaiting_confirm' | 'done'
+  scores: [],              // {questionId, good, fix, better, score} per question
+  startTime: null
+};
+
+function startInterviewCoach() {
+  COACH.active = true;
+  COACH.questionIndex = 0;
+  COACH.stage = 'asking';
+  COACH.scores = [];
+  COACH.startTime = Date.now();
+  state.history = [];
+  chatMessages.innerHTML = '';
+  document.getElementById('coachPanel').classList.add('visible');
+  document.getElementById('coachSummary').style.display = 'none';
+  renderCoachPanel();
+  askInterviewQuestion();
+}
+
+function endInterviewCoach() {
+  COACH.active = false;
+  COACH.stage = 'idle';
+  document.getElementById('coachPanel').classList.remove('visible');
+}
+
+function renderCoachPanel() {
+  const total = getInterviewQuestions().length;
+  const idx = COACH.questionIndex;
+
+  // Title + badge
+  document.getElementById('coachTitle').textContent = currentLang==='fr'?'💼 Coach d\'entretien':'💼 Interview Coach';
+  document.getElementById('coachMeta').textContent = `${getInterviewRoleLabel()} · ${getInterviewCompany()}`;
+  const badge = document.getElementById('coachStageBadge');
+  if (COACH.stage === 'done') {
+    badge.textContent = currentLang==='fr'?'Terminé ✓':'Complete ✓';
+  } else {
+    badge.textContent = `Q${Math.min(idx+1, total)} ${currentLang==='fr'?'sur':'of'} ${total}`;
+  }
+
+  // Progress pips
+  const progress = document.getElementById('coachProgress');
+  progress.innerHTML = '';
+  for (let i = 0; i < total; i++) {
+    const pip = document.createElement('div');
+    pip.className = 'coach-pip';
+    if (i < idx) pip.classList.add('done');
+    else if (i === idx && COACH.stage !== 'done') pip.classList.add('current');
+    progress.appendChild(pip);
+  }
+
+  // Action buttons depend on stage
+  const actions = document.getElementById('coachActions');
+  actions.innerHTML = '';
+
+  if (COACH.stage === 'awaiting_answer') {
+    const tipBtn = document.createElement('button');
+    tipBtn.className = 'coach-btn';
+    tipBtn.innerHTML = '💡 ' + (currentLang==='fr'?'Indice':'Hint');
+    tipBtn.onclick = showHint;
+    actions.appendChild(tipBtn);
+
+    const repeatBtn = document.createElement('button');
+    repeatBtn.className = 'coach-btn';
+    repeatBtn.innerHTML = '🔁 ' + (currentLang==='fr'?'Répéter la question':'Repeat question');
+    repeatBtn.onclick = repeatQuestion;
+    actions.appendChild(repeatBtn);
+
+    const skipBtn = document.createElement('button');
+    skipBtn.className = 'coach-btn';
+    skipBtn.innerHTML = '⏭ ' + (currentLang==='fr'?'Passer':'Skip');
+    skipBtn.onclick = skipQuestion;
+    actions.appendChild(skipBtn);
+  }
+  else if (COACH.stage === 'awaiting_confirm') {
+    const nextBtn = document.createElement('button');
+    nextBtn.className = 'coach-btn primary';
+    if (idx + 1 >= getInterviewQuestions().length) {
+      nextBtn.innerHTML = '🏁 ' + (currentLang==='fr'?'Voir le bilan final':'See final debrief');
+    } else {
+      nextBtn.innerHTML = '➡ ' + (currentLang==='fr'?'Question suivante':'Next question');
+    }
+    nextBtn.onclick = advanceToNextQuestion;
+    actions.appendChild(nextBtn);
+
+    const retryBtn = document.createElement('button');
+    retryBtn.className = 'coach-btn';
+    retryBtn.innerHTML = '🔄 ' + (currentLang==='fr'?'Réessayer':'Try again');
+    retryBtn.onclick = retryQuestion;
+    actions.appendChild(retryBtn);
+  }
+  else if (COACH.stage === 'done') {
+    const restartBtn = document.createElement('button');
+    restartBtn.className = 'coach-btn primary';
+    restartBtn.innerHTML = '🔄 ' + (currentLang==='fr'?'Recommencer':'Start over');
+    restartBtn.onclick = startInterviewCoach;
+    actions.appendChild(restartBtn);
+
+    const exitBtn = document.createElement('button');
+    exitBtn.className = 'coach-btn';
+    exitBtn.innerHTML = '✕ ' + (currentLang==='fr'?'Fermer':'Close');
+    exitBtn.onclick = endInterviewCoach;
+    actions.appendChild(exitBtn);
+  }
+}
+
+function askInterviewQuestion() {
+  const q = getInterviewQuestions()[COACH.questionIndex];
+  const text = currentLang==='fr' ? q.fr : q.en;
+  const isFirst = COACH.questionIndex === 0;
+
+  let intro = '';
+  const roleLbl = getInterviewRoleLabel();
+  const company = getInterviewCompany();
+  if (isFirst) {
+    intro = currentLang==='fr'
+      ? `Bonjour Roxanne. Bienvenue. 🤝\n\nJe suis **M. Schmidt**, recruteur chez *${company}*. Aujourd'hui nous faisons votre entretien pour le poste de **${roleLbl}**.\n\n*Ne vous inquiétez pas — c'est un entraînement.* Prenez votre temps. Si vous ne savez pas un mot, demandez en français.\n\n6 questions. C'est parti ! 😊\n\n---\n\n**Question 1 :** ${text}`
+      : `Hello Roxanne. Welcome. 🤝\n\nI am **Mr. Schmidt**, recruiter at *${company}*. Today we have your interview for the **${roleLbl}** position.\n\n*Don't worry — this is practice.* Take your time. If you don't know a word, ask in French.\n\n6 questions. Let's go! 😊\n\n---\n\n**Question 1:** ${text}`;
+  } else {
+    intro = currentLang==='fr'
+      ? `**Question ${COACH.questionIndex + 1} :** ${text}`
+      : `**Question ${COACH.questionIndex + 1}:** ${text}`;
+  }
+
+  addMessage(intro, 'bot');
+  state.history.push({ role: 'assistant', content: intro });
+  COACH.stage = 'awaiting_answer';
+  renderCoachPanel();
+  saveState();
+}
+
+function showHint() {
+  const q = getInterviewQuestions()[COACH.questionIndex];
+  const tip = currentLang==='fr' ? q.tip_fr : q.tip_en;
+  const msg = (currentLang==='fr'?'💡 *Indice de Marc :* ':'💡 *Marc\'s hint:* ') + tip;
+  addMessage(msg, 'bot');
+}
+
+function repeatQuestion() {
+  const q = getInterviewQuestions()[COACH.questionIndex];
+  const text = currentLang==='fr' ? q.fr : q.en;
+  const msg = `🔁 **${currentLang==='fr'?'Question':'Question'} ${COACH.questionIndex + 1}:** ${text}`;
+  addMessage(msg, 'bot');
+}
+
+function skipQuestion() {
+  if (!confirm(currentLang==='fr'?'Passer cette question sans répondre ?':'Skip this question without answering?')) return;
+  COACH.scores.push({ questionId: COACH.questionIndex + 1, skipped: true });
+  COACH.questionIndex++;
+  if (COACH.questionIndex >= getInterviewQuestions().length) {
+    showFinalDebrief();
+  } else {
+    COACH.stage = 'asking';
+    askInterviewQuestion();
+  }
+}
+
+function retryQuestion() {
+  // Pop last feedback + last user answer from history so AI doesn't see them
+  const text = currentLang==='fr'
+    ? `🔄 *D'accord, on recommence cette question.*\n\n**Question ${COACH.questionIndex + 1} :** ${getInterviewQuestions()[COACH.questionIndex].fr}`
+    : `🔄 *Okay, let's try this question again.*\n\n**Question ${COACH.questionIndex + 1}:** ${getInterviewQuestions()[COACH.questionIndex].en}`;
+  addMessage(text, 'bot');
+  COACH.stage = 'awaiting_answer';
+  // Remove last score so retry overwrites
+  if (COACH.scores.length && COACH.scores[COACH.scores.length-1].questionId === COACH.questionIndex + 1) {
+    COACH.scores.pop();
+  }
+  renderCoachPanel();
+}
+
+function advanceToNextQuestion() {
+  COACH.questionIndex++;
+  if (COACH.questionIndex >= getInterviewQuestions().length) {
+    showFinalDebrief();
+  } else {
+    COACH.stage = 'asking';
+    askInterviewQuestion();
+  }
+}
+
+async function processInterviewAnswer(userText) {
+  // Mark answer received → fetch structured feedback → display → set stage to awaiting_confirm
+  COACH.stage = 'giving_feedback';
+  renderCoachPanel();
+
+  const q = getInterviewQuestions()[COACH.questionIndex];
+  showTyping();
+
+  try {
+    const feedback = state.apiKey
+      ? await callClaudeForFeedback(q, userText)
+      : demoFeedback(q, userText);
+
+    hideTyping();
+    addCoachingFeedback(feedback);
+    state.history.push({ role: 'assistant', content: JSON.stringify(feedback) });
+    COACH.scores.push({
+      questionId: q.id,
+      score: feedback.score || 7,
+      good: feedback.good,
+      fix: feedback.fix,
+      better: feedback.better
+    });
+    COACH.stage = 'awaiting_confirm';
+    renderCoachPanel();
+    saveState();
+  } catch (e) {
+    hideTyping();
+    addMessage(`*${currentLang==='fr'?'Erreur :':'Error:'}* ${e.message}`, 'bot');
+    COACH.stage = 'awaiting_answer';
+    renderCoachPanel();
+  }
+}
+
+async function callClaudeForFeedback(question, userAnswer) {
+  const lang = currentLang;
+  const sysPrompt = `You are Marc, a warm but honest English tutor and interview coach for Roxanne — French-speaking beginner, 13+ years accounting experience (Edmond de Rothschild, EY, CACEIS, Avaloq, fund billing, VAT, 500+ monthly invoices). She wants a senior accounting role in Luxembourg.
+
+Roxanne just answered an interview question. You must give STRUCTURED COACHING FEEDBACK in JSON format ONLY.
+
+QUESTION ASKED: "${question.en}"
+WHAT THE QUESTION TESTS: ${question.focus}
+ROXANNE'S ANSWER: "${userAnswer}"
+
+OUTPUT FORMAT — return ONLY valid JSON, no other text, no markdown fences:
+{
+  "good": "What she did well — be specific, 1-2 sentences. Praise real strengths in HER answer (content, vocabulary, structure). If her answer was very short or in French, say so kindly.",
+  "fix": "ONE specific thing to improve — grammar, missing detail, vocabulary. 1-2 sentences. Use *italics French* for translations of English words.",
+  "better": "A model answer rewriting HER content (not generic) — short (2-4 sentences), beginner-level English, professional tone. Use her real CV: Edmond de Rothschild, EY, fund billing, VAT, Avaloq.",
+  "score": 7
+}
+
+CRITICAL RULES:
+- Output language: ${lang === 'fr' ? 'French explanations with English example sentences' : 'English with brief French translations in italics'}
+- "good" must be honest — don't praise empty answers
+- "fix" must be ONE thing only, not a list
+- "better" must be a complete sample answer she can read aloud, using HER real experience
+- score: 1-10 honestly (a one-word answer = 3, off-topic = 4, decent = 7, strong = 9)
+- Beginner level: short sentences, common words, max 60 words in "better"
+- DO NOT ask follow-up questions. DO NOT add commentary outside JSON.
+- DO NOT include markdown code fences in your response. Output raw JSON only.`;
+
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': state.apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 800,
+      system: sysPrompt,
+      messages: [{ role: 'user', content: userAnswer }]
+    })
+  });
+
+  if (!response.ok) {
+    const err = await response.text();
+    throw new Error(`API ${response.status}: ${err.slice(0, 100)}`);
+  }
+  const data = await response.json();
+  let text = data.content[0].text.trim();
+  // Strip code fences if Claude included them
+  text = text.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```\s*$/, '');
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    // Try to extract JSON from anywhere in the response
+    const match = text.match(/\{[\s\S]*\}/);
+    if (match) return JSON.parse(match[0]);
+    throw new Error('Could not parse coach feedback');
+  }
+}
+
+function demoFeedback(question, userAnswer) {
+  const wordCount = userAnswer.trim().split(/\s+/).length;
+  const isShort = wordCount < 10;
+  const lang = currentLang;
+  return {
+    good: lang==='fr'
+      ? (isShort ? 'Tu as essayé — c\'est important de commencer ! 💛' : 'Bonne tentative, tu utilises du vocabulaire professionnel.')
+      : (isShort ? 'You tried — starting is important! 💛' : 'Good attempt, you used professional vocabulary.'),
+    fix: lang==='fr'
+      ? 'Ajoute un chiffre concret (par exemple "13 ans" ou "500 factures par mois").'
+      : 'Add a concrete number (e.g. "13 years" or "500 invoices per month").',
+    better: lang==='fr'
+      ? `Exemple : "I am Roxanne, an accountant with 13 years of experience in fund billing. I worked at Edmond de Rothschild, where I managed 500 invoices per month."`
+      : `Example: "I am Roxanne, an accountant with 13 years of experience in fund billing. I worked at Edmond de Rothschild, where I managed 500 invoices per month."`,
+    score: isShort ? 4 : 7
+  };
+}
+
+function addCoachingFeedback(fb) {
+  const lang = currentLang;
+  const div = document.createElement('div');
+  div.className = 'msg bot coaching';
+  div.innerHTML = `
+    <div style="font-family:var(--serif);font-size:15px;margin-bottom:8px;">
+      ${lang==='fr'?'📋 Retour de Marc':'📋 Marc\'s feedback'}
+      <span style="float:right;font-family:var(--sans);font-size:12px;color:var(--accent);">⭐ ${fb.score || 7}/10</span>
+    </div>
+    <div class="feedback-block good">
+      <span class="feedback-label">✅ ${lang==='fr'?'Ce qui était bien':'What went well'}</span>
+      ${formatMessage(fb.good)}
+    </div>
+    <div class="feedback-block fix">
+      <span class="feedback-label">🔧 ${lang==='fr'?'À améliorer':'To improve'}</span>
+      ${formatMessage(fb.fix)}
+    </div>
+    <div class="feedback-block better">
+      <span class="feedback-label">💡 ${lang==='fr'?'Version améliorée':'Better version'}</span>
+      ${formatMessage(fb.better)}
+    </div>
+  `;
+  // Add listen button
+  const speakBtn = document.createElement('button');
+  speakBtn.className = 'speak-btn';
+  speakBtn.innerHTML = '🔊 ' + (lang==='fr'?'Écouter la version améliorée':'Listen to better version');
+  speakBtn.onclick = () => speak(stripFormat(fb.better));
+  div.appendChild(speakBtn);
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+  if (state.autoSpeak) speak(stripFormat(fb.better));
+}
+
+function showFinalDebrief() {
+  COACH.stage = 'done';
+  const total = getInterviewQuestions().length;
+  const answered = COACH.scores.filter(s => !s.skipped);
+  const avg = answered.length ? Math.round(answered.reduce((a,b) => a + (b.score || 0), 0) / answered.length) : 0;
+  const minutes = Math.round((Date.now() - COACH.startTime) / 60000);
+
+  const lang = currentLang;
+  const summary = lang==='fr'
+    ? `🏁 **Bilan final**\n\nBravo Roxanne ! Tu as terminé les ${total} questions en ${minutes} minutes. 💛\n\n**Score moyen : ${avg}/10**\n\n📊 **Tes 3 points forts :**\n• Tu as essayé chaque question — c'est le plus important\n• Ton vocabulaire comptable est solide en français, on va le construire en anglais\n• Tu es restée concentrée jusqu'à la fin\n\n🎯 **À pratiquer cette semaine :**\n• Ajouter des chiffres concrets dans tes réponses\n• Phrases courtes et claires (max 10 mots)\n• Mémoriser 5 phrases d'introduction professionnelle\n\nTu es plus prête que tu ne le crois. **Refais l'entretien dans 2 jours.** 🌟`
+    : `🏁 **Final Debrief**\n\nBravo Roxanne! You completed all ${total} questions in ${minutes} minutes. 💛\n\n**Average score: ${avg}/10**\n\n📊 **Your 3 strengths:**\n• You tried every question — that's what matters most\n• Your accounting vocabulary is solid in French — we'll build it in English\n• You stayed focused to the end\n\n🎯 **To practice this week:**\n• Add concrete numbers to your answers\n• Use short clear sentences (max 10 words)\n• Memorize 5 professional intro sentences\n\nYou're more ready than you think. **Redo the interview in 2 days.** 🌟`;
+
+  addMessage(summary, 'bot');
+
+  // Mark interview done badge
+  if (!state.interviewDone) {
+    state.interviewDone = true;
+    saveState();
+    renderDashboard();
+    celebrate();
+    toast(lang==='fr'?'🎉 Badge Héroïne entretien débloqué !':'🎉 Interview Hero badge unlocked!');
+  }
+
+  // Show summary panel with score breakdown
+  const summaryEl = document.getElementById('coachSummary');
+  let breakdown = `<strong>${lang==='fr'?'Détail des scores :':'Score breakdown:'}</strong><br>`;
+  COACH.scores.forEach((s, i) => {
+    breakdown += `Q${i+1}: ${s.skipped ? (lang==='fr'?'passée':'skipped') : `${s.score}/10`} &nbsp;&nbsp;`;
+  });
+  summaryEl.innerHTML = breakdown;
+  summaryEl.style.display = 'block';
+
+  renderCoachPanel();
+}
+
+
+async function callClaude(history) {
+  const systemPrompt = buildSystemPrompt();
+  const messages = history.filter(m => m.role !== 'system').map(m => ({ role: m.role, content: m.content }));
+
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': state.apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 600,
+      system: systemPrompt,
+      messages: messages
+    })
+  });
+
+  if (!response.ok) {
+    const err = await response.text();
+    throw new Error(`API ${response.status}: ${err.slice(0, 100)}`);
+  }
+  const data = await response.json();
+  return data.content[0].text;
+}
+
+function demoReply(userText) {
+  const replies = {
+    daily: [
+      `Bravo Roxanne! 💛 *Très bien.*\n\nNow try: **"My name is Roxanne and I am a Fund Billing Accountant."**\n\nRepeat slowly. *Répète doucement.* You can do it!`,
+      `Excellent! 🌟 You used **"work"** correctly.\n\nLet's add: **"I work in Luxembourg."** *(Je travaille au Luxembourg.)*\n\nTry to say it.`
+    ],
+    interview: [
+      `Thank you, Roxanne. *Très bien.*\n\n**Question 2: Why do you want to work for our company?**\n\nTake your time. "I want to work here because..."`,
+      `Good answer! 👏 Small correction: *au lieu de "I am working"*, say **"I work"** for routine.\n\n**Question 3: Tell me about your fund billing work.**`
+    ],
+    freechat: [`That's interesting! 💛 New word: **"amazing"** *(génial)*. Tell me more!`],
+    netflix: [`Ooh nice! 🎬 In English: **"I watched [show] last night."** What's your favorite character?`],
+    music: [`Fally Ipupa! 🎵 *J'adore!* Give me a French line and we'll translate together.`],
+    email: [`Great choice! 📧 Try: *"Dear Mr. Smith, Please find attached the invoices for March. Best regards, Roxanne."* — Now your turn!`]
+  };
+  const pool = replies[currentMode] || replies.freechat;
+  return pool[Math.floor(Math.random() * pool.length)] + `\n\n*(${currentLang==='fr'?'Mode démo — ajoute ta clé API dans Paramètres.':'Demo mode — add your API key in Settings.'})*`;
+}
+
+function quickPhrase(text) {
+  showView('chat');
+  chatInput.value = text;
+  setTimeout(() => sendMessage(), 100);
+}
+
+chatInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+chatInput.addEventListener('input', () => {
+  chatInput.style.height = 'auto';
+  chatInput.style.height = chatInput.scrollHeight + 'px';
+});
+
+// =====================================================================
+// VOICE — Speech Synthesis (TTS) + Recognition (STT)
+// =====================================================================
+let voices = [];
+let synth = window.speechSynthesis;
+
+function loadVoices() {
+  voices = synth.getVoices();
+  const select = document.getElementById('voiceSelect');
+  if (!select) return;
+  select.innerHTML = '';
+  // Prefer English voices, then French
+  const enVoices = voices.filter(v => v.lang.startsWith('en'));
+  const frVoices = voices.filter(v => v.lang.startsWith('fr'));
+  const others = voices.filter(v => !v.lang.startsWith('en') && !v.lang.startsWith('fr'));
+  [...enVoices, ...frVoices, ...others].forEach(v => {
+    const opt = document.createElement('option');
+    opt.value = v.name;
+    opt.textContent = `${v.name} (${v.lang})`;
+    if (v.name === state.voiceName) opt.selected = true;
+    select.appendChild(opt);
+  });
+  // Set default if none chosen: prefer Google US English Male / Microsoft Guy / any English male
+  if (!state.voiceName && enVoices.length) {
+    const preferred = enVoices.find(v => /Guy|Male|David|Mark|Daniel|Aaron/i.test(v.name)) || enVoices[0];
+    state.voiceName = preferred.name;
+    select.value = preferred.name;
+    saveState();
+  }
+}
+
+if ('speechSynthesis' in window) {
+  synth.onvoiceschanged = loadVoices;
+  setTimeout(loadVoices, 100);
+}
+
+document.getElementById('voiceSelect').addEventListener('change', (e) => {
+  state.voiceName = e.target.value;
+  saveState();
+});
+
+document.getElementById('rateSlider').addEventListener('input', (e) => {
+  state.voiceRate = parseFloat(e.target.value);
+  document.getElementById('rateValue').textContent = state.voiceRate.toFixed(2) + 'x';
+  saveState();
+});
+
+function speak(text) {
+  if (!('speechSynthesis' in window)) return;
+  synth.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  const voice = voices.find(v => v.name === state.voiceName);
+  if (voice) utter.voice = voice;
+  utter.rate = state.voiceRate;
+  utter.pitch = 1.0;
+  synth.speak(utter);
+}
+
+function testVoice() {
+  speak("Hello Roxanne, I am Marc, your English tutor. We will learn together, step by step. You can do this!");
+}
+
+function toggleAutoSpeak() {
+  state.autoSpeak = !state.autoSpeak;
+  document.getElementById('autoSpeakBtn').classList.toggle('active', state.autoSpeak);
+  document.getElementById('autoSpeakBtn').textContent = state.autoSpeak ? '🔊' : '🔇';
+  saveState();
+  toast(state.autoSpeak ? (currentLang==='fr'?'Voix activée 🔊':'Voice ON 🔊') : (currentLang==='fr'?'Voix désactivée 🔇':'Voice OFF 🔇'));
+}
+
+// === Speech Recognition ===
+let recognition = null;
+let isRecording = false;
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR) {
+  recognition = new SR();
+  recognition.continuous = false;
+  recognition.interimResults = true;
+  recognition.lang = 'en-US';
+
+  recognition.onresult = (e) => {
+    let transcript = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      transcript += e.results[i][0].transcript;
+    }
+    chatInput.value = transcript;
+    chatInput.style.height = 'auto';
+    chatInput.style.height = chatInput.scrollHeight + 'px';
+  };
+  recognition.onend = () => {
+    isRecording = false;
+    document.getElementById('micBtn').classList.remove('recording');
+    if (chatInput.value.trim()) {
+      setTimeout(() => sendMessage(), 300);
+    }
+  };
+  recognition.onerror = (e) => {
+    isRecording = false;
+    document.getElementById('micBtn').classList.remove('recording');
+    toast('🎤 ' + (e.error === 'not-allowed' ? (currentLang==='fr'?'Permission micro refusée':'Mic permission denied') : 'Error: ' + e.error));
+  };
+}
+
+function toggleMic() {
+  if (!recognition) {
+    toast(currentLang==='fr'?'🎤 Reconnaissance vocale non supportée. Utilise Chrome.':'🎤 Speech recognition not supported. Use Chrome.');
+    return;
+  }
+  if (isRecording) {
+    recognition.stop();
+  } else {
+    recognition.lang = 'en-US'; // English practice
+    try {
+      recognition.start();
+      isRecording = true;
+      document.getElementById('micBtn').classList.add('recording');
+      toast(currentLang==='fr'?'🎤 Parle maintenant...':'🎤 Speak now...');
+    } catch(e) { console.warn(e); }
+  }
+}
+
+// =====================================================================
+// API KEY
+// =====================================================================
+function saveApiKey() {
+  const k = document.getElementById('apiKeyInput').value.trim();
+  if (!k.startsWith('sk-ant-')) {
+    document.getElementById('apiStatus').innerHTML = '<span style="color:var(--rose)">⚠ ' + (currentLang==='fr'?'La clé doit commencer par "sk-ant-".':'Key should start with "sk-ant-".') + '</span>';
+    return;
+  }
+  state.apiKey = k;
+  saveState();
+  document.getElementById('apiStatus').innerHTML = '<span style="color:var(--sage)">✓ ' + (currentLang==='fr'?'Clé enregistrée. Marc est prêt !':'Key saved. Marc is ready!') + '</span>';
+  document.getElementById('apiKeyInput').value = '';
+  updateApiBanner();
+}
+function clearApiKey() {
+  state.apiKey = '';
+  saveState();
+  document.getElementById('apiStatus').innerHTML = '<span style="color:var(--ink-soft)">' + (currentLang==='fr'?'Clé supprimée. Mode démo.':'Key removed. Demo mode.') + '</span>';
+  updateApiBanner();
+}
+function updateApiBanner() {
+  const banner = document.getElementById('apiBanner');
+  if (!banner) return;
+  if (state.apiKey) {
+    banner.classList.add('ok');
+    banner.innerHTML = '<span class="icon">✨</span><div>' + I18N[currentLang]['banner.ok'] + '</div>';
+  } else {
+    banner.classList.remove('ok');
+    banner.innerHTML = '<span class="icon">🔑</span><div>' + I18N[currentLang]['banner.connect'] + '</div>';
+  }
+}
+
+function resetProgress() {
+  if (!confirm(currentLang==='fr'?'Tout réinitialiser ? Action irréversible.':'Reset all progress? This cannot be undone.')) return;
+  localStorage.removeItem(STORAGE);
+  location.reload();
+}
+
+// =====================================================================
+// CONFETTI + TOAST
+// =====================================================================
+function celebrate() {
+  const colors = ['#d4a574', '#e8a5a5', '#a8c4a2', '#f0d57c'];
+  for (let i = 0; i < 60; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.background = colors[Math.floor(Math.random() * colors.length)];
+    c.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    c.style.transform = `rotate(${Math.random() * 360}deg)`;
+    c.style.animation = `fall ${1.5 + Math.random() * 2}s linear forwards`;
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 4000);
+  }
+}
+const styleEl = document.createElement('style');
+styleEl.textContent = `@keyframes fall { to { transform: translateY(110vh) rotate(720deg); opacity: 0; } }`;
+document.head.appendChild(styleEl);
+
+function toast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// =====================================================================
+// INIT
+// =====================================================================
+loadState();
+// Apply saved language
+document.querySelectorAll('.lang-toggle button').forEach(b => {
+  b.classList.toggle('active', b.dataset.lang === currentLang);
+});
+applyLang();
+document.getElementById('rateSlider').value = state.voiceRate;
+document.getElementById('rateValue').textContent = state.voiceRate.toFixed(2) + 'x';
+document.getElementById('autoSpeakBtn').classList.toggle('active', state.autoSpeak);
+document.getElementById('autoSpeakBtn').textContent = state.autoSpeak ? '🔊' : '🔇';
+renderDashboard();
+renderLessons();
+renderRoadmap();
+updateApiBanner();
+
+// =====================================================================
+// PWA: Service Worker + Install Banner (iOS-aware)
+// =====================================================================
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then(reg => console.log('Service Worker registered:', reg.scope))
+      .catch(err => console.warn('SW registration failed:', err));
+  });
+}
+
+function isIOS() {
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent);
+}
+function isStandalone() {
+  return window.matchMedia('(display-mode: standalone)').matches
+      || window.navigator.standalone === true;
+}
+
+function showInstallBanner() {
+  const banner = document.getElementById('installBanner');
+  const lang = currentLang;
+  // Translate banner content
+  if (lang === 'fr') {
+    document.getElementById('installTitle').textContent = '📲 Installe Marc sur ton iPhone';
+    document.getElementById('installSubtitle').textContent = 'Ajoute Marc à ton écran d\'accueil — comme une vraie app.';
+    document.getElementById('installStep1').textContent = 'Appuie sur le bouton Partager';
+    document.getElementById('installStep2').textContent = 'Choisis "Sur l\'écran d\'accueil"';
+    document.getElementById('installStep3').textContent = 'Appuie sur "Ajouter" — terminé !';
+  }
+  banner.classList.add('show');
+}
+
+function dismissInstallBanner() {
+  document.getElementById('installBanner').classList.remove('show');
+  try { localStorage.setItem('installBannerDismissed', '1'); } catch(e) {}
+}
+
+// Show iOS install banner if not yet installed and not dismissed
+setTimeout(() => {
+  const dismissed = localStorage.getItem('installBannerDismissed');
+  if (isIOS() && !isStandalone() && !dismissed) {
+    showInstallBanner();
+  }
+}, 3000);
+
+</script>
+</body>
+</html>
